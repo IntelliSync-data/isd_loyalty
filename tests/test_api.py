@@ -64,6 +64,12 @@ class TestApi(LoyaltyCommon, HttpCase):
         self._call('/transactions', body)
         self.assertEqual(self._call('/members/0901234567')['balance'], 20)
 
+    def test_branch_by_name(self):
+        body = {'external_ref': 'b', 'amount': 1000, 'status': 'paid', 'branch': 'g7', 'branch_name': 'Vincom'}
+        self.assertEqual(self._call('/transactions', body)['branch'], 'g7')
+        self._call('/transactions', dict(body, branch_name='Other'))
+        self.assertEqual(self.env['isd.loyalty.branch'].search([('code', '=', 'g7')]).name, 'Vincom')
+
     def test_validation(self):
         good = {'external_ref': 'v', 'amount': 1000, 'status': 'paid'}
         for wrong in ({'amount': '1000'}, {'amount': -1}, {'amount': True}, {'status': 'done'}, {'external_ref': ''},

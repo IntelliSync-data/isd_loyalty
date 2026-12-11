@@ -119,7 +119,8 @@ class IsdLoyaltyTransaction(models.Model):
         transaction._lock()
         if claim_code and claim_code != transaction.claim_code:
             raise LoyaltyError(_('Giao dịch đã có mã nhận điểm khác.'), 'claim_code_mismatch', 409)
-        if float_compare(amount, transaction.amount, precision_digits=2):
+        # The amount of a cancelled sale no longer matters, and must not stop the points from going back
+        if state != 'cancelled' and float_compare(amount, transaction.amount, precision_digits=2):
             if transaction.member_id:
                 raise LoyaltyError(_('Giao dịch đã tích điểm, không đổi số tiền được.'), 'already_claimed', 409)
             transaction.amount = amount

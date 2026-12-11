@@ -69,7 +69,7 @@ class TestLedger(LoyaltyCommon, TransactionCase):
         sale._claim(self.member)
         self._sale(amount=200000, state='paid')
         self._refused('already_claimed', self._sale, amount=300000)
-        self._sale(amount=200000, state='cancelled')
+        self._sale(amount=300000, state='cancelled')
         self.assertEqual((sale.state, self.member.balance), ('cancelled', 0))
         self._sale(amount=200000, state='cancelled')
         self._sale(amount=200000, state='paid')

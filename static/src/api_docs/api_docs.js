@@ -34,7 +34,8 @@ const FIELDS = [
     ["status", "pending, paid, cancelled", "Bắt buộc. Chỉ paid mới tích được điểm. cancelled sẽ trừ lại điểm đã tích"],
     ["source", "chuỗi", "Tên nguồn, mặc định api. Dùng khi nhiều hệ thống có thể trùng mã"],
     ["date", "ISO 8601 có múi giờ", "Lúc giao dịch, để tính hạn tích điểm. Mặc định là bây giờ"],
-    ["branch", "chuỗi", "Mã chi nhánh, tạo trước ở Cấu hình / Chi nhánh"],
+    ["branch", "chuỗi", "Mã chi nhánh"],
+    ["branch_name", "chuỗi", "Tên chi nhánh. Có gửi thì mã chưa có sẽ được tạo, không gửi thì phải tạo trước ở Cấu hình / Chi nhánh"],
     ["phone, name", "chuỗi", "Có số điện thoại thì tích điểm luôn khi đã paid"],
     ["claim_code", "16 đến 64 ký tự", "Tự đặt mã nhận điểm. Phải là mã ngẫu nhiên, không gửi thì Odoo tự tạo"],
 ];

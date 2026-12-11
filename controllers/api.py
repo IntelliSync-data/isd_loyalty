@@ -128,7 +128,8 @@ class LoyaltyApi(http.Controller):
             raise _invalid('claim_code must be 16 to 64 letters, digits, - or _')
         transaction = request.env['isd.loyalty.transaction'].sudo()._upsert(
             program, _text(body, 'source') or 'api', _text(body, 'external_ref'), amount, body['status'],
-            date=_date(body, 'date'), branch=self._branch(program, _text(body, 'branch')), claim_code=claim_code)
+            date=_date(body, 'date'), claim_code=claim_code,
+            branch=self._branch(program, _text(body, 'branch'), _text(body, 'branch_name')))
         phone = _text(body, 'phone')
         if phone and transaction.state == 'paid' and not transaction.member_id and not transaction._claim_problem():
             member = request.env['isd.loyalty.member'].sudo()._find_or_create(program, phone, _text(body, 'name'))
@@ -231,11 +232,15 @@ class LoyaltyApi(http.Controller):
             raise LoyaltyError('Transaction not found', 'transaction_not_found', 404)
         return transaction
 
-    def _branch(self, program, code):
+    def _branch(self, program, code, name=None):
+        """The branch of this code. With ``name``, an unknown one is created."""
         Branch = request.env['isd.loyalty.branch'].sudo()
         if not code:
             return Branch
-        branch = Branch.search([('program_id', '=', program.id), ('code', '=', code)], limit=1)
+        branch = Branch.with_context(active_test=False).search(
+            [('program_id', '=', program.id), ('code', '=', code)], limit=1)
+        if not branch and name:
+            branch = Branch.create({'program_id': program.id, 'code': code, 'name': name})
         if not branch:
             raise LoyaltyError('Branch not found: %s' % code, 'branch_not_found', 404)
         return branch
