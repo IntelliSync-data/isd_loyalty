@@ -1,0 +1,88 @@
+.o_isd_ly {
+    background: $o-gray-100;
+
+    .o_isd_ly_page {
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+    }
+
+    .form-control,
+    .form-select,
+    .btn {
+        min-height: 44px;
+    }
+
+    .form-control,
+    .form-select {
+        font-size: 16px; // smaller makes an iPhone zoom in
+    }
+
+    .o_isd_ly_card {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border: 1px solid $border-color;
+        border-radius: 0.75rem;
+        background: $o-white;
+    }
+
+    .o_isd_ly_points {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+
+    .o_isd_ly_rewards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .o_isd_ly_reward {
+        display: flex;
+        flex-direction: column;
+        padding: 0.5rem;
+        border: 1px solid $border-color;
+        border-radius: 0.6rem;
+        background: $o-white;
+        text-align: left;
+        overflow-wrap: anywhere;
+
+        &:disabled {
+            opacity: 0.5;
+        }
+
+        &:not(:disabled):hover {
+            border-color: $o-brand-primary;
+        }
+
+        img,
+        .o_isd_ly_noimage {
+            width: 100%;
+            aspect-ratio: 1;
+            margin-bottom: 0.4rem;
+            border-radius: 0.4rem;
+            object-fit: cover;
+        }
+
+        .o_isd_ly_noimage {
+            display: grid;
+            place-items: center;
+            background: $o-gray-100;
+            color: $text-muted;
+            font-size: 2.2rem;
+        }
+    }
+
+    .o_isd_ly_move {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0;
+
+        & + & {
+            border-top: 1px solid $border-color;
+        }
+    }
+}

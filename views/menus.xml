@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Tích điểm" web_icon="isd_loyalty,static/description/icon.png" groups="group_staff" sequence="60"/>
+    <menuitem id="menu_counter" name="Quầy" parent="menu_root" action="action_counter" sequence="10"/>
+    <menuitem id="menu_member" name="Thành viên" parent="menu_root" action="action_member" sequence="20"/>
+    <menuitem id="menu_transaction" name="Giao dịch" parent="menu_root" action="action_transaction" sequence="30"/>
+    <menuitem id="menu_move" name="Sổ điểm" parent="menu_root" action="action_move" sequence="40"/>
+    <menuitem id="menu_reward" name="Quà tặng" parent="menu_root" action="action_reward" sequence="50"/>
+    <menuitem id="menu_config" name="Cấu hình" parent="menu_root" groups="group_manager" sequence="90"/>
+    <menuitem id="menu_program" name="Chương trình" parent="menu_config" action="action_program" sequence="10"/>
+    <menuitem id="menu_branch" name="Chi nhánh" parent="menu_config" action="action_branch" sequence="20"/>
+    <menuitem id="menu_api_docs" name="API &amp; tài liệu" parent="menu_config" action="action_api_docs" sequence="30"/>
+    <menuitem id="menu_otp" name="Mã OTP" parent="menu_config" action="action_otp" sequence="40"/>
+    <menuitem id="menu_webhook" name="Webhook đã gửi" parent="menu_config" action="action_webhook" sequence="50"/>
+</odoo>

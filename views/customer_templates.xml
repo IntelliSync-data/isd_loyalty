@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="customer_layout">
+        <html lang="vi">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="robots" content="noindex"/>
+                <title t-out="program.name"/>
+                <link rel="stylesheet" href="/isd_loyalty/static/src/public/customer.css?v=1"/>
+                <style>:root { --brand: <t t-out="program.color or '#5b3df5'"/>; }</style>
+            </head>
+            <body>
+                <main class="page">
+                    <header class="top">
+                        <img t-if="program.logo" t-attf-src="/loyalty/{{ program.code }}/logo" alt=""/>
+                        <strong t-out="program.name"/>
+                        <form t-if="member" method="post" t-attf-action="/loyalty/{{ program.code }}/logout">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button class="link">Đăng xuất</button>
+                        </form>
+                    </header>
+                    <t t-out="0"/>
+                </main>
+            </body>
+        </html>
+    </template>
+
+    <template id="customer_login">
+        <t t-call="isd_loyalty.customer_layout">
+            <t t-set="member" t-value="False"/>
+            <section class="card">
+                <t t-if="points">
+                    <div class="big">+<t t-out="points"/> điểm</div>
+                    <p class="center">Đăng nhập để nhận điểm vào tài khoản của bạn.</p>
+                </t>
+                <h1 t-else="">Đăng nhập tích điểm</h1>
+                <p t-if="error" class="error" role="alert" t-out="error"/>
+
+                <form t-if="step == 'phone'" method="post" t-attf-action="/loyalty/{{ program.code }}/otp">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="claim" t-att-value="claim or ''"/>
+                    <label for="phone">Số điện thoại</label>
+                    <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required="required"
+                           maxlength="20" placeholder="09xx xxx xxx" t-att-value="phone" autofocus="autofocus"/>
+                    <button>Nhận mã đăng nhập</button>
+                </form>
+
+                <t t-else="">
+                    <form method="post" t-attf-action="/loyalty/{{ program.code }}/login">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="claim" t-att-value="claim or ''"/>
+                        <input type="hidden" name="phone" t-att-value="phone"/>
+                        <label for="otp">Nhập mã 6 số đã gửi đến <t t-out="phone"/></label>
+                        <input id="otp" name="otp" class="otp" inputmode="numeric" autocomplete="one-time-code"
+                               pattern="[0-9]{6}" maxlength="6" required="required" autofocus="autofocus"/>
+                        <button>Đăng nhập</button>
+                    </form>
+                    <form method="post" t-attf-action="/loyalty/{{ program.code }}/otp">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="claim" t-att-value="claim or ''"/>
+                        <input type="hidden" name="phone" t-att-value="phone"/>
+                        <button class="link wide">Gửi lại mã</button>
+                    </form>
+                    <a class="link wide" t-attf-href="/loyalty/{{ program.code }}{{ '/c/' + claim if claim else '' }}">Dùng số khác</a>
+                </t>
+            </section>
+        </t>
+    </template>
+
+    <template id="customer_claim">
+        <t t-call="isd_loyalty.customer_layout">
+            <section class="card center">
+                <t t-if="earned">
+                    <div class="big good">+<t t-out="earned"/> điểm</div>
+                    <p>Bạn đang có <strong><t t-out="'{:,}'.format(member.balance).replace(',', '.')"/> điểm</strong>.</p>
+                </t>
+                <p t-elif="mine" class="big good small">Bạn đã nhận điểm của giao dịch này rồi.</p>
+                <p t-elif="problem" class="error" role="alert" t-out="problem"/>
+                <t t-else="">
+                    <div class="big">+<t t-out="transaction.points"/> điểm</div>
+                    <p>Giao dịch <t t-out="transaction.external_ref"/></p>
+                    <form method="post" t-attf-action="/loyalty/{{ program.code }}/claim">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="claim" t-att-value="transaction.claim_code"/>
+                        <button>Nhận điểm</button>
+                    </form>
+                </t>
+                <a class="link wide" t-attf-href="/loyalty/{{ program.code }}">Xem điểm và quà của tôi</a>
+            </section>
+        </t>
+    </template>
+
+    <template id="customer_home">
+        <t t-call="isd_loyalty.customer_layout">
+            <section class="balance">
+                <div t-out="member.name or member.phone"/>
+                <div class="number" t-out="'{:,}'.format(member.balance).replace(',', '.')"/>
+                <div>điểm</div>
+            </section>
+            <nav class="tabs">
+                <t t-foreach="[('points', 'Thẻ của tôi'), ('rewards', 'Quà tặng'), ('history', 'Lịch sử')]" t-as="item">
+                    <a t-attf-href="/loyalty/{{ program.code }}?tab={{ item[0] }}" t-att-class="'on' if tab == item[0] else ''"
+                       t-out="item[1]"/>
+                </t>
+            </nav>
+
+            <section t-if="tab == 'points'" class="card center">
+                <img class="qr" t-att-src="qr" alt="Mã thành viên"/>
+                <p>Đưa mã này cho nhân viên để tích điểm hoặc đổi quà.</p>
+                <form class="inline" method="post" t-attf-action="/loyalty/{{ program.code }}/profile">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input name="name" aria-label="Họ tên" placeholder="Họ tên của bạn" maxlength="100" required="required"
+                           autocomplete="name" t-att-value="member.name or ''"/>
+                    <button>Lưu</button>
+                </form>
+            </section>
+
+            <section t-elif="tab == 'rewards'" class="rewards">
+                <p t-if="not rewards" class="card center">Chưa có quà nào.</p>
+                <div t-foreach="rewards" t-as="reward" class="reward">
+                    <img t-if="reward.image_256" t-att-src="reward._image_url()" alt="" loading="lazy"/>
+                    <div t-else="" class="noimage">🎁</div>
+                    <strong t-out="reward.name"/>
+                    <span class="cost"><t t-out="'{:,}'.format(reward.points).replace(',', '.')"/> điểm</span>
+                    <small t-if="reward.points &lt;= member.balance" class="good">Đủ điểm để đổi</small>
+                    <small t-else="">Còn thiếu <t t-out="reward.points - member.balance"/> điểm</small>
+                </div>
+            </section>
+
+            <section t-else="" class="card">
+                <p t-if="not moves" class="center">Chưa có giao dịch nào.</p>
+                <div t-foreach="moves" t-as="move" class="move">
+                    <div>
+                        <strong t-out="move['title']"/>
+                        <small><t t-out="move['detail']"/></small>
+                        <small t-out="move['date']"/>
+                    </div>
+                    <span t-att-class="'good' if move['points'] &gt; 0 else 'bad'" t-out="'%+d' % move['points']"/>
+                </div>
+                <nav t-if="pages &gt; 1" class="pager">
+                    <a t-if="page &gt; 1" t-attf-href="?tab=history&amp;page={{ page - 1 }}">← Mới hơn</a>
+                    <span>Trang <t t-out="page"/>/<t t-out="pages"/></span>
+                    <a t-if="page &lt; pages" t-attf-href="?tab=history&amp;page={{ page + 1 }}">Cũ hơn →</a>
+                </nav>
+            </section>
+        </t>
+    </template>
+</odoo>

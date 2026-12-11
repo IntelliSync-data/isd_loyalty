@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="isd_loyalty.ApiDocs">
+        <div class="o_isd_ly_docs o_action h-100 overflow-auto">
+            <div class="o_isd_ly_docs_page p-3 p-md-4">
+                <h2>API tích điểm</h2>
+                <p class="text-muted">Cho máy bán hàng, app hoặc web khác gửi giao dịch và đọc điểm. Điểm chỉ được giữ ở Odoo.</p>
+
+                <section>
+                    <h4>1. Token</h4>
+                    <div t-if="!state.data.programs.length" class="alert alert-info" role="status">Tạo chương trình trước ở Cấu hình / Chương trình.</div>
+                    <form t-else="" class="row g-2 align-items-end" t-on-submit.prevent="generate">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small mb-1" for="isd_ly_name">Dùng ở đâu</label>
+                            <input id="isd_ly_name" class="form-control" placeholder="Ví dụ: Portal" t-model="state.name"/>
+                        </div>
+                        <div t-if="state.data.programs.length > 1" class="col-12 col-md-3">
+                            <label class="form-label small mb-1" for="isd_ly_program">Chương trình</label>
+                            <select id="isd_ly_program" class="form-select" t-model="state.programId">
+                                <option t-foreach="state.data.programs" t-as="p" t-key="p.id" t-att-value="p.id" t-esc="p.name"/>
+                            </select>
+                        </div>
+                        <div class="col col-md-2">
+                            <label class="form-label small mb-1" for="isd_ly_validity">Thời hạn</label>
+                            <select id="isd_ly_validity" class="form-select" t-model="state.validity">
+                                <option t-foreach="validities" t-as="v" t-key="v.value" t-att-value="v.value" t-esc="v.label"/>
+                            </select>
+                        </div>
+                        <div t-if="state.validity === 'custom'" class="col-3 col-md-1">
+                            <label class="form-label small mb-1" for="isd_ly_days">Số ngày</label>
+                            <input id="isd_ly_days" type="number" min="1" max="3650" class="form-control" t-model="state.days"/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary o_isd_ly_generate" t-att-disabled="state.saving"><i class="fa fa-key me-1"/>Tạo token</button>
+                        </div>
+                    </form>
+                    <div class="small text-muted mt-2">Token có toàn quyền cộng điểm và đổi quà của chương trình. Chỉ để ở phía server, không nhúng vào web hay app của khách.</div>
+
+                    <div t-if="state.newToken" class="alert alert-success mt-3 mb-0 o_isd_ly_new_token" role="status">
+                        <div class="fw-bold mb-2">Chép token này ngay, nó chỉ hiện một lần:</div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <code class="flex-grow-1 text-break user-select-all" t-esc="state.newToken"/>
+                            <button class="btn btn-sm btn-success text-nowrap" t-on-click="() => this.copy(state.newToken)"><i class="fa fa-copy me-1"/>Sao chép</button>
+                        </div>
+                    </div>
+
+                    <div t-if="state.data.tokens.length" class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Tên</th><th>Chương trình</th><th>Token</th><th>Hết hạn</th><th>Dùng gần nhất</th><th>Trạng thái</th><th/></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.tokens" t-as="token" t-key="token.id" t-att-class="token.state === 'active' ? '' : 'text-muted'">
+                                    <td t-esc="token.name"/>
+                                    <td t-esc="token.program"/>
+                                    <td><code t-esc="token.hint"/></td>
+                                    <td class="text-nowrap" t-esc="token.expires_at || 'Vô hạn'"/>
+                                    <td class="text-nowrap" t-esc="token.last_used_at || 'Chưa dùng'"/>
+                                    <td><span t-attf-class="badge {{ token.state === 'active' ? 'text-bg-success' : 'text-bg-secondary' }}" t-esc="stateLabel(token.state)"/></td>
+                                    <td class="text-end">
+                                        <button t-if="token.state === 'active'" class="btn btn-sm btn-link text-danger p-0" t-on-click="() => this.revoke(token)">Thu hồi</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section>
+                    <h4>2. Gửi giao dịch</h4>
+                    <p>Mỗi khi có giao dịch, gửi lên rồi in <code>claim_url</code> thành mã QR. Khách quét bằng camera điện thoại là nhận điểm, hoặc nhân viên quét ở màn hình Quầy.</p>
+                    <ul class="nav nav-tabs flex-nowrap">
+                        <li t-foreach="sampleTabs" t-as="tab" t-key="tab[0]" class="nav-item">
+                            <a href="#" t-attf-class="nav-link text-nowrap {{ state.sample === tab[0] ? 'active' : '' }}" t-on-click.prevent="() => { state.sample = tab[0]; }" t-esc="tab[1]"/>
+                        </li>
+                    </ul>
+                    <div class="position-relative">
+                        <button class="btn btn-sm btn-secondary o_isd_ly_docs_copy" title="Sao chép đoạn mã" t-on-click="() => this.copy(samples[state.sample])"><i class="fa fa-copy"/></button>
+                        <pre t-esc="samples[state.sample]"/>
+                    </div>
+                    <p>Trả về:</p>
+                    <pre t-esc="answer"/>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Tên</th><th>Giá trị</th><th>Ý nghĩa</th></tr></thead>
+                            <tbody><tr t-foreach="fields" t-as="f" t-key="f[0]"><td><code t-esc="f[0]"/></td><td t-esc="f[1]"/><td t-esc="f[2]"/></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section>
+                    <h4>3. Tất cả địa chỉ</h4>
+                    <p>Đứng sau <code class="text-break" t-esc="baseUrl"/>, cùng header token, gửi và nhận JSON.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="endpoints" t-as="e" t-key="e_index">
+                                    <td><span t-attf-class="badge {{ e[0] === 'GET' ? 'text-bg-success' : 'text-bg-primary' }}" t-esc="e[0]"/></td>
+                                    <td class="text-nowrap"><code t-esc="e[1]"/></td>
+                                    <td t-esc="e[2]"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mb-0"><code>idempotency_key</code> là mã bạn tự đặt cho mỗi lần đổi quà. Mất mạng thì gửi lại đúng mã đó, khách chỉ bị trừ điểm một lần.</p>
+                </section>
+
+                <section>
+                    <h4>4. Webhook</h4>
+                    <p>Điền URL và khoá ký ở Cấu hình / Chương trình. Mỗi khi điểm của khách thay đổi, Odoo gọi tới URL đó:</p>
+                    <pre t-esc="webhookBody"/>
+                    <p>Kiểm tra chữ ký trước khi tin nội dung. Ví dụ FastAPI:</p>
+                    <pre t-esc="webhookCode"/>
+                    <p class="mb-0">Trả về HTTP 2xx là xong. Nếu không, Odoo gửi lại tối đa 10 lần. Một tin có thể tới hai lần hoặc không đúng thứ tự, nên nhận biết bằng <code>event_id</code>.</p>
+                </section>
+
+                <section>
+                    <h4>5. Khi có lỗi</h4>
+                    <pre>{ "success": false, "error": "Giao dịch này đã được tích điểm rồi.", "error_code": "already_claimed" }</pre>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Status</th><th>error_code</th><th>Nguyên nhân</th></tr></thead>
+                            <tbody><tr t-foreach="errors" t-as="e" t-key="e[1]"><td t-esc="e[0]"/><td><code t-esc="e[1]"/></td><td t-esc="e[2]"/></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>

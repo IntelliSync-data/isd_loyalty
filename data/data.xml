@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="program_default" model="isd.loyalty.program">
+        <field name="name">Tích điểm</field>
+        <field name="code">default</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+
+    <record id="cron_send_webhooks" model="ir.cron">
+        <field name="name">Loyalty: gửi webhook</field>
+        <field name="model_id" ref="model_isd_loyalty_webhook_event"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+</odoo>

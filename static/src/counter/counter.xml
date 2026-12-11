@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="isd_loyalty.Counter">
+        <div class="o_isd_ly o_action h-100 overflow-auto">
+            <div class="o_isd_ly_page p-3">
+                <div t-if="!program" class="alert alert-info" role="status">Chưa có chương trình nào. Quản lý tạo ở menu Cấu hình.</div>
+                <t t-else="">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <select t-if="state.programs.length > 1" class="form-select w-auto" aria-label="Chương trình" t-on-change="onProgramChange">
+                            <option t-foreach="state.programs" t-as="p" t-key="p.id" t-att-value="p.id" t-att-selected="p.id === state.programId" t-esc="p.name"/>
+                        </select>
+                        <select t-if="program.branches.length" class="form-select w-auto" aria-label="Chi nhánh" t-on-change="onBranchChange">
+                            <option value="" t-att-selected="!state.branchId">Mọi chi nhánh</option>
+                            <option t-foreach="program.branches" t-as="b" t-key="b.id" t-att-value="b.id" t-att-selected="b.id === state.branchId" t-esc="b.name"/>
+                        </select>
+                        <button t-if="state.member || state.transaction || state.newPhone" class="btn btn-secondary ms-auto o_isd_ly_reset" t-on-click="reset">
+                            <i class="fa fa-refresh me-1"/>Khách mới
+                        </button>
+                    </div>
+
+                    <form class="o_isd_ly_search d-flex gap-2 mb-3" t-on-submit.prevent="search">
+                        <button t-if="canScan" type="button" class="btn btn-primary text-nowrap" t-on-click="scan" t-att-disabled="state.busy">
+                            <i class="fa fa-qrcode me-1"/>Quét
+                        </button>
+                        <input t-ref="search" class="form-control" autocomplete="off" aria-label="Tìm"
+                               placeholder="SĐT, thẻ hoặc mã giao dịch" t-model="state.text"/>
+                        <button type="submit" class="btn btn-secondary" t-att-disabled="state.busy">Tìm</button>
+                    </form>
+
+                    <div t-if="state.error" class="alert alert-danger o_isd_ly_error" role="alert" t-esc="state.error"/>
+
+                    <form t-if="state.newPhone" class="o_isd_ly_card o_isd_ly_new" t-on-submit.prevent="createMember">
+                        <h4><t t-esc="state.newPhone"/> chưa là thành viên</h4>
+                        <div class="d-flex gap-2">
+                            <input class="form-control" placeholder="Họ tên (không bắt buộc)" aria-label="Họ tên" t-model="state.newName"/>
+                            <button type="submit" class="btn btn-primary text-nowrap" t-att-disabled="state.busy">Thêm thành viên</button>
+                        </div>
+                    </form>
+
+                    <div t-if="state.transaction" class="o_isd_ly_card o_isd_ly_transaction">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <h4 class="mb-1">Giao dịch <t t-esc="state.transaction.ref"/></h4>
+                                <div class="text-muted"><t t-esc="format(state.transaction.amount)"/>đ, <t t-esc="state.transaction.date"/></div>
+                            </div>
+                            <div t-if="!state.transaction.problem" class="o_isd_ly_points text-success">+<t t-esc="format(state.transaction.points)"/></div>
+                        </div>
+                        <div t-if="state.transaction.problem" class="text-danger mt-2" t-esc="state.transaction.problem"/>
+                        <button t-elif="state.member" class="btn btn-primary w-100 mt-3 o_isd_ly_claim" t-on-click="claim" t-att-disabled="state.busy">
+                            Tích <t t-esc="format(state.transaction.points)"/> điểm cho <t t-esc="state.member.name || state.member.phone"/>
+                        </button>
+                        <div t-else="" class="mt-2">Quét thẻ hoặc nhập số điện thoại của khách để tích điểm.</div>
+                    </div>
+
+                    <t t-if="state.member">
+                        <div class="o_isd_ly_card o_isd_ly_member d-flex justify-content-between align-items-center gap-3">
+                            <div>
+                                <h3 class="mb-1" t-esc="state.member.name || 'Khách chưa có tên'"/>
+                                <div class="text-muted" t-esc="state.member.phone"/>
+                                <span t-if="!state.member.active" class="badge text-bg-danger">Đang bị khoá</span>
+                            </div>
+                            <div class="text-end">
+                                <div class="o_isd_ly_points" t-esc="format(state.member.balance)"/>
+                                <div class="text-muted">điểm</div>
+                            </div>
+                        </div>
+
+                        <form t-if="!state.transaction" class="o_isd_ly_card" t-on-submit.prevent="claimAmount">
+                            <h4>Tích điểm theo số tiền</h4>
+                            <div class="row g-2">
+                                <div class="col-6"><input type="number" min="0" class="form-control o_isd_ly_amount" placeholder="Số tiền" aria-label="Số tiền" t-model="state.amount"/></div>
+                                <div class="col-6"><input class="form-control" placeholder="Số hoá đơn" aria-label="Số hoá đơn" t-model="state.bill"/></div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary w-100" t-att-disabled="state.busy || !amountPoints">
+                                        <t t-if="amountPoints">Tích <t t-esc="format(amountPoints)"/> điểm</t>
+                                        <t t-else=""><t t-esc="format(program.amount_per_point)"/>đ được 1 điểm</t>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="o_isd_ly_card">
+                            <h4>Đổi quà</h4>
+                            <p t-if="!state.rewards.length" class="text-muted mb-0">Chưa có quà nào.</p>
+                            <div class="o_isd_ly_rewards">
+                                <button t-foreach="state.rewards" t-as="reward" t-key="reward.id" type="button" class="o_isd_ly_reward"
+                                        t-att-disabled="state.busy || reward.points > state.member.balance" t-on-click="() => this.redeem(reward)">
+                                    <img t-if="reward.image_url" t-att-src="reward.image_url" alt="" loading="lazy"/>
+                                    <div t-else="" class="o_isd_ly_noimage"><i class="fa fa-gift"/></div>
+                                    <strong t-esc="reward.name"/>
+                                    <span><t t-esc="format(reward.points)"/> điểm</span>
+                                    <small t-if="reward.quantity !== null" class="text-muted">Còn <t t-esc="reward.quantity"/></small>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="o_isd_ly_card">
+                            <h4>Gần đây</h4>
+                            <p t-if="!state.member.moves.length" class="text-muted mb-0">Chưa có gì.</p>
+                            <div t-foreach="state.member.moves" t-as="move" t-key="move.id" class="o_isd_ly_move"
+                                 t-att-class="{ 'text-decoration-line-through text-muted': move.reversed }">
+                                <div>
+                                    <div><t t-esc="{ earn: 'Tích điểm', redeem: 'Đổi quà', adjust: 'Chỉnh tay', reverse: 'Hoàn tác' }[move.type]"/> <t t-esc="move.label"/></div>
+                                    <small class="text-muted"><t t-esc="move.date"/><t t-if="move.user">, <t t-esc="move.user"/></t></small>
+                                </div>
+                                <strong t-att-class="move.points > 0 ? 'text-success' : 'text-danger'" t-esc="signed(move.points)"/>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

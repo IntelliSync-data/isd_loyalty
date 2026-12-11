@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_loyalty" model="ir.module.category">
+        <field name="name">Tích điểm</field>
+    </record>
+
+    <record id="group_staff" model="res.groups">
+        <field name="name">Nhân viên quầy</field>
+        <field name="category_id" ref="module_category_loyalty"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_manager" model="res.groups">
+        <field name="name">Quản lý</field>
+        <field name="category_id" ref="module_category_loyalty"/>
+        <field name="implied_ids" eval="[(4, ref('group_staff'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="rule_program" model="ir.rule">
+        <field name="name">Loyalty program: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_program"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_branch" model="ir.rule">
+        <field name="name">Loyalty branch: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_branch"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_member" model="ir.rule">
+        <field name="name">Loyalty member: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_member"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_reward" model="ir.rule">
+        <field name="name">Loyalty reward: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_reward"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_transaction" model="ir.rule">
+        <field name="name">Loyalty transaction: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_transaction"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_move" model="ir.rule">
+        <field name="name">Loyalty move: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_move"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_otp" model="ir.rule">
+        <field name="name">Loyalty otp: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_otp"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_webhook_event" model="ir.rule">
+        <field name="name">Loyalty webhook_event: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_webhook_event"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_api_token" model="ir.rule">
+        <field name="name">Loyalty api_token: own companies</field>
+        <field name="model_id" ref="model_isd_loyalty_api_token"/>
+        <field name="domain_force">[('program_id.company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

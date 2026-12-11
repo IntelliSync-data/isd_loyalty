@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_program_list" model="ir.ui.view">
+        <field name="name">isd.loyalty.program.list</field>
+        <field name="model">isd.loyalty.program</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="amount_per_point"/>
+                <field name="claim_days"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_program_form" model="ir.ui.view">
+        <field name="name">isd.loyalty.program.form</field>
+        <field name="model">isd.loyalty.program</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="logo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Quy tắc">
+                            <field name="amount_per_point"/>
+                            <field name="claim_days"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Trang của khách">
+                            <field name="code"/>
+                            <field name="customer_url" widget="url"/>
+                            <field name="color" widget="color"/>
+                        </group>
+                        <group string="Đăng nhập bằng OTP">
+                            <field name="otp_channel"/>
+                            <div class="alert alert-warning" colspan="2" role="alert" invisible="otp_channel != 'test'">
+                                Đang chạy thử: khách không nhận được tin nhắn. Quản lý đọc mã ở menu Cấu hình / Mã OTP.
+                            </div>
+                            <field name="otp_url" invisible="otp_channel != 'http'" required="otp_channel == 'http'"/>
+                            <field name="otp_authorization" password="True" invisible="otp_channel != 'http'"/>
+                        </group>
+                        <group string="Webhook: báo cho hệ thống khác">
+                            <field name="webhook_url" placeholder="https://"/>
+                            <field name="webhook_secret" password="True" required="webhook_url"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_program" model="ir.actions.act_window">
+        <field name="name">Chương trình</field>
+        <field name="res_model">isd.loyalty.program</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_branch_list" model="ir.ui.view">
+        <field name="name">isd.loyalty.branch.list</field>
+        <field name="model">isd.loyalty.branch</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="program_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_branch" model="ir.actions.act_window">
+        <field name="name">Chi nhánh</field>
+        <field name="res_model">isd.loyalty.branch</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_otp_list" model="ir.ui.view">
+        <field name="name">isd.loyalty.otp.list</field>
+        <field name="model">isd.loyalty.otp</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-muted="used">
+                <field name="create_date" string="Lúc"/>
+                <field name="phone"/>
+                <field name="test_code"/>
+                <field name="expires_at"/>
+                <field name="attempts"/>
+                <field name="used"/>
+                <field name="program_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_otp" model="ir.actions.act_window">
+        <field name="name">Mã OTP</field>
+        <field name="res_model">isd.loyalty.otp</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_webhook_list" model="ir.ui.view">
+        <field name="name">isd.loyalty.webhook.event.list</field>
+        <field name="model">isd.loyalty.webhook.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date" string="Lúc"/>
+                <field name="move_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'" decoration-danger="state == 'failed'"/>
+                <field name="attempts"/>
+                <field name="next_try_at"/>
+                <field name="last_error"/>
+                <field name="payload" optional="hide"/>
+                <button name="action_retry" type="object" string="Gửi lại" icon="fa-refresh" invisible="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_webhook" model="ir.actions.act_window">
+        <field name="name">Webhook đã gửi</field>
+        <field name="res_model">isd.loyalty.webhook.event</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_counter" model="ir.actions.client">
+        <field name="name">Quầy</field>
+        <field name="tag">isd_loyalty.counter</field>
+    </record>
+
+    <record id="action_api_docs" model="ir.actions.client">
+        <field name="name">API</field>
+        <field name="tag">isd_loyalty.api_docs</field>
+    </record>
+</odoo>
