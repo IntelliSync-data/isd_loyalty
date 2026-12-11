@@ -1,11 +1,45 @@
 import re
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
+from ..models.loyalty_otp import ZALO_OAUTH, OtpNotSent
 from .common import LoyaltyCommon
+
+POST = 'odoo.addons.isd_loyalty.models.loyalty_otp.requests.post'
+MAIL = 'odoo.addons.base.models.ir_mail_server.IrMailServer.send_email'
+
+
+def _mailed_code(send):
+    return re.search(r'\d{6}', str(send.call_args.args[0]['Subject'])).group()
+
+
+class FakeZalo:
+    """Refresh tokens work once, as at Zalo."""
+
+    def __init__(self, error=0):
+        self.refresh, self.access, self.error, self.sent = 'R0', None, error, []
+        self.exchanges = 0
+
+    def __call__(self, url, headers=None, data=None, json=None, **kwargs):
+        answer = Mock()
+        if url == ZALO_OAUTH:
+            if data['refresh_token'] != self.refresh or headers['secret_key'] != 'secret':
+                answer.json.return_value = {'error': -14014, 'error_name': 'Invalid refresh token.'}
+            else:
+                self.exchanges += 1
+                self.refresh, self.access = 'R%d' % self.exchanges, 'A%d' % self.exchanges
+                answer.json.return_value = {
+                    'access_token': self.access, 'refresh_token': self.refresh, 'expires_in': '90000'}
+        elif headers['access_token'] != self.access:
+            answer.json.return_value = {'error': -124, 'message': 'Access token invalid'}
+        else:
+            self.sent.append(json)
+            answer.json.return_value = {'error': self.error, 'message': 'x'}
+        return answer
 
 
 @tagged('post_install', '-at_install')
@@ -15,6 +49,7 @@ class TestCustomer(LoyaltyCommon, HttpCase):
     def setUpClass(cls):
         super().setUpClass()
         cls._setup_loyalty()
+        cls.program.otp_email_from = 'Shop <shop@example.com>'
 
     def _post(self, path, page, **data):
         data['csrf_token'] = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
@@ -93,12 +128,115 @@ class TestCustomer(LoyaltyCommon, HttpCase):
     def test_gateway(self):
         self.program.write({'otp_channel': 'http', 'otp_url': 'https://sms.example', 'otp_authorization': 'key'})
         Otp = self.env['isd.loyalty.otp']
-        with patch('odoo.addons.isd_loyalty.models.loyalty_otp.requests.post') as post:
+        with patch(POST) as post:
             otp = Otp._request(self.program, '0901234567')
         sent = post.call_args.kwargs
         self.assertFalse(otp.test_code)
         self.assertEqual((sent['json']['phone'], sent['headers']), ('0901234567', {'Authorization': 'key'}))
         self.assertTrue(Otp._verify(self.program, '0901234567', sent['json']['code']))
+
+    # ---------------------------------------------------------------- email
+    def test_email_login(self):
+        self.program.otp_channel = 'email'
+        page = self._post('/otp', self.url_open('/loyalty/default'), phone='0901234567')
+        self.assertIn('chưa gắn email', page.text)
+        self.program.otp_email_signup = True
+        page = self._post('/otp', page, phone='0901234567', email='thief@example.com')
+        self.assertIn('chưa gắn email', page.text, 'a member is never opened by an email typed at login')
+
+        self.member.email = ' Lan@Example.com '
+        with patch(MAIL) as send:
+            page = self._post('/otp', page, phone='0901234567', email='thief@example.com')
+        self.assertEqual(send.call_args.args[0]['To'], 'lan@example.com')
+        self.assertIn('tới email của số', page.text)
+        self.assertNotIn('lan@example.com', page.text)
+        page = self._post('/login', page, phone='0901234567', otp=_mailed_code(send))
+        self.assertIn('Đăng xuất', page.text)
+        self.assertIn('không hợp lệ', self._post('/profile', page, name='Lan', email='xx').text)
+        self._post('/profile', page, name='Lan', email='new@example.com')
+        self.env.invalidate_all()
+        self.assertEqual(self.member.email, 'new@example.com')
+
+    def test_email_signup(self):
+        self.program.write({'otp_channel': 'email', 'otp_email_signup': True})
+        page = self._post('/otp', self.url_open('/loyalty/default'), phone='0955555555')
+        self.assertIn('chưa là thành viên', page.text)
+        with patch(MAIL) as send:
+            page = self._post('/otp', page, phone='0955555555', email='moi@example.com')
+        code = _mailed_code(send)
+        Member = self.env['isd.loyalty.member']
+        self.assertFalse(Member.search([('phone', '=', '0955555555')]))
+        page = self._post('/login', page, phone='0955555555', otp=code)
+        self.assertIn('Đăng xuất', page.text)
+        self.assertEqual(Member.search([('phone', '=', '0955555555')]).email, 'moi@example.com')
+
+    def test_email_signup_race(self):
+        """The number becomes a member between the code and the login: the points are not opened."""
+        self.program.write({'otp_channel': 'email', 'otp_email_signup': True})
+        Otp = self.env['isd.loyalty.otp']
+        with patch(MAIL) as send:
+            Otp._request(self.program, '0955555555', email='a@example.com')
+        self.env['isd.loyalty.member'].create({'phone': '0955555555', 'program_id': self.program.id})
+        self._refused('email_changed', Otp._verify(self.program, '0955555555', _mailed_code(send))._login_member)
+
+    def test_email_fails(self):
+        self.program.otp_channel = 'email'
+        self.member.email = 'lan@example.com'
+        Otp = self.env['isd.loyalty.otp']
+        with patch(MAIL, side_effect=OSError('refused')):
+            self._refused('otp_not_sent', Otp._request, self.program, '0901234567')
+        with patch(MAIL):
+            self.assertTrue(Otp._request(self.program, '0901234567'), 'no wait after a failure')
+
+    # ---------------------------------------------------------------- Zalo
+    def _use_zalo(self):
+        self.program.write({
+            'otp_channel': 'zalo', 'zalo_app_id': '1', 'zalo_secret_key': 'secret', 'zalo_refresh_token': 'R0',
+            'zalo_template_id': '777', 'zalo_otp_param': 'ma'})
+        self.env.flush_all()
+
+    def test_zalo(self):
+        self._use_zalo()
+        zalo, Otp = FakeZalo(), self.env['isd.loyalty.otp']
+        with patch(POST, zalo):
+            otp = Otp._request(self.program, '0901234567')
+            self.assertEqual((zalo.sent[0]['phone'], zalo.sent[0]['template_id']), ('84901234567', '777'))
+            self.assertTrue(Otp._verify(self.program, '0901234567', zalo.sent[0]['template_data']['ma']))
+            self.env.invalidate_all()
+            self.assertEqual((self.program.zalo_refresh_token, self.program.zalo_access_token), ('R1', 'A1'))
+            Otp._request(self.program, '0902222222')
+            self.assertEqual(zalo.exchanges, 1, 'the token is kept')
+            zalo.access = 'revoked'
+            Otp._request(self.program, '0903333333')
+            self.assertEqual((zalo.exchanges, len(zalo.sent)), (2, 3))
+        self.assertEqual(otp.channel, 'zalo')
+        self.program.zalo_secret_key = 'other'
+        self.assertFalse(self.program.zalo_access_token)
+
+    def test_zalo_falls_back(self):
+        self._use_zalo()
+        self.member.email = 'lan@example.com'
+        Otp = self.env['isd.loyalty.otp']
+        with patch(POST, FakeZalo(error=-118)), patch(MAIL) as send:
+            otp = Otp._request(self.program, '0901234567')
+            self.assertEqual(otp.channel, 'email')
+            self.assertEqual(Otp._verify(self.program, '0901234567', _mailed_code(send))._login_member(), self.member)
+            self._refused('otp_not_sent', Otp._request, self.program, '0902222222')
+        self.program.otp_email_fallback = False
+        with patch(POST, FakeZalo(error=-118)), patch(MAIL) as send:
+            with self.assertRaises(OtpNotSent):
+                Otp._deliver(self.program, 'zalo', '0901234567', False, '1')
+            self.assertFalse(send.called)
+
+    def test_manager_test_button(self):
+        self.program.otp_channel = 'email'
+        wizard = self.env['isd.loyalty.otp.test'].create({'program_id': self.program.id, 'email': 'me@example.com'})
+        self.assertEqual(wizard.channel, 'email')
+        with patch(MAIL) as send:
+            self.assertEqual(wizard.action_send()['tag'], 'display_notification')
+        self.assertEqual(_mailed_code(send), '123456')
+        with patch(MAIL, side_effect=OSError('refused')), self.assertRaisesRegex(UserError, 'refused'):
+            wizard.action_send()
 
     def test_unknown(self):
         self.assertEqual(self.url_open('/loyalty/nope').status_code, 404)

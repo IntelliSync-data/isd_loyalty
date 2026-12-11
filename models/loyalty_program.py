@@ -45,8 +45,27 @@ class IsdLoyaltyProgram(models.Model):
 
     otp_channel = fields.Selection([
         ('test', 'Chạy thử: chỉ quản lý thấy mã OTP'),
-        ('http', 'Gửi qua dịch vụ SMS / Zalo (gọi URL)'),
+        ('email', 'Email'),
+        ('zalo', 'Zalo OA (tin nhắn ZNS)'),
+        ('http', 'Dịch vụ khác (gọi URL)'),
     ], 'Gửi mã OTP', default='test', required=True)
+    otp_email_fallback = fields.Boolean('Gửi không được thì gửi qua email', default=True,
+                                        help='Chỉ với khách đã gắn email')
+    otp_email_signup = fields.Boolean(
+        'Khách mới tự đăng ký bằng email',
+        help='Email không chứng minh được khách giữ số điện thoại: ai cũng có thể đăng ký số chưa là thành viên. '
+             'Số đã là thành viên thì mã chỉ gửi tới email đã gắn.')
+    otp_email_from = fields.Char('Gửi từ địa chỉ', help='Để trống là dùng địa chỉ mặc định của Odoo')
+
+    zalo_app_id = fields.Char('App ID', groups='isd_loyalty.group_manager')
+    zalo_secret_key = fields.Char('Secret key', groups='isd_loyalty.group_manager', copy=False)
+    zalo_refresh_token = fields.Char('Refresh token', groups='isd_loyalty.group_manager', copy=False,
+                                     help='Odoo tự đổi token này mỗi lần dùng, chỉ cần điền một lần')
+    zalo_access_token = fields.Char(groups='isd_loyalty.group_manager', copy=False)
+    zalo_token_expires_at = fields.Datetime(groups='isd_loyalty.group_manager', copy=False)
+    zalo_template_id = fields.Char('ID mẫu tin OTP', groups='isd_loyalty.group_manager')
+    zalo_otp_param = fields.Char('Tên tham số chứa mã', default='otp', groups='isd_loyalty.group_manager')
+
     otp_url = fields.Char('URL dịch vụ gửi tin', groups='isd_loyalty.group_manager')
     otp_authorization = fields.Char('Header Authorization', groups='isd_loyalty.group_manager')
 
@@ -77,6 +96,27 @@ class IsdLoyaltyProgram(models.Model):
         for program in self:
             if program.color and not re.fullmatch(r'#[0-9a-fA-F]{6}', program.color):
                 raise ValidationError(_('Màu phải có dạng #5b3df5.'))
+
+    def write(self, vals):
+        if {'zalo_app_id', 'zalo_secret_key', 'zalo_refresh_token'} & set(vals) and 'zalo_access_token' not in vals:
+            # The token in hand belongs to the former application
+            vals = dict(vals, zalo_access_token=False, zalo_token_expires_at=False)
+        return super().write(vals)
+
+    def _uses_email(self):
+        self.ensure_one()
+        return self.otp_channel == 'email' or (self.otp_channel in ('zalo', 'http') and self.otp_email_fallback)
+
+    def action_test_otp(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Gửi thử mã OTP'),
+            'res_model': 'isd.loyalty.otp.test',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_program_id': self.id},
+        }
 
     def _points_for(self, amount):
         self.ensure_one()

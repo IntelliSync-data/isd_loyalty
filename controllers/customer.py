@@ -42,14 +42,19 @@ class LoyaltyCustomer(http.Controller):
 
     # ------------------------------------------------------------------ actions
     @http.route('/loyalty/<string:code>/otp', methods=['POST'], **PAGE)
-    def send_otp(self, code, phone='', claim=None, **kwargs):
+    def send_otp(self, code, phone='', claim=None, email='', **kwargs):
         program = self._program(code)
         try:
-            request.env['isd.loyalty.otp'].sudo()._request(program, phone, request.httprequest.remote_addr)
+            request.env['isd.loyalty.otp'].sudo()._request(
+                program, phone, request.httprequest.remote_addr, email)
         except UserError as error:
-            if getattr(error, 'code', '') == 'too_many_requests':
+            reason = getattr(error, 'code', '')
+            if reason == 'too_many_requests':
                 # The code sent before still works
                 return self._login_page(program, claim=claim, phone=phone, step='otp', error=str(error))
+            if reason == 'email_needed' or (reason == 'invalid_email' and email):
+                return self._login_page(program, claim=claim, phone=phone, step='email',
+                                        error=str(error) if email else None)
             return self._login_page(program, claim=claim, phone=phone, error=str(error))
         return self._login_page(program, claim=claim, phone=phone, step='otp')
 
@@ -57,11 +62,11 @@ class LoyaltyCustomer(http.Controller):
     def login(self, code, phone='', otp='', claim=None, **kwargs):
         program = self._program(code)
         try:
-            if not request.env['isd.loyalty.otp'].sudo()._verify(program, phone, otp):
+            record = request.env['isd.loyalty.otp'].sudo()._verify(program, phone, otp)
+            if not record:
                 return self._login_page(program, claim=claim, phone=phone, step='otp',
                                         error=_('Mã không đúng hoặc đã hết hạn.'))
-            member = request.env['isd.loyalty.member'].sudo()._find_or_create(program, phone)
-            member._check_usable()
+            member = record._login_member()
         except UserError as error:
             return self._login_page(program, claim=claim, phone=phone, error=str(error))
         members = dict(request.session.get(SESSION_KEY) or {})
@@ -86,11 +91,14 @@ class LoyaltyCustomer(http.Controller):
         return self._claim_page(program, member, transaction, earned=move.points)
 
     @http.route('/loyalty/<string:code>/profile', methods=['POST'], **PAGE)
-    def save_profile(self, code, name='', **kwargs):
+    def save_profile(self, code, name='', email='', **kwargs):
         program = self._program(code)
         member = self._logged_in(program)
-        if member and name.strip():
-            member.name = name.strip()[:100]
+        if member:
+            try:
+                member.write({'name': name.strip()[:100] or member.name, 'email': email.strip() or member.email})
+            except UserError as error:
+                return self._home_page(program, member, '1', 'points', error=str(error))
         return self._redirect(program)
 
     @http.route('/loyalty/<string:code>/logout', methods=['POST'], **PAGE)
@@ -147,7 +155,11 @@ class LoyaltyCustomer(http.Controller):
         return response
 
     def _login_page(self, program, claim=None, points=0, phone='', step='phone', error=None):
-        return self._render('customer_login', program, claim=claim, points=points, phone=phone, step=step, error=error)
+        channel = None
+        if step == 'otp':
+            channel = request.env['isd.loyalty.otp'].sudo()._last(program, phone).channel
+        return self._render('customer_login', program, claim=claim, points=points, phone=phone, step=step, error=error,
+                            channel=channel)
 
     def _claim_page(self, program, member, transaction, earned=0):
         problem = transaction._claim_problem() if transaction else ('not_found', _('Không tìm thấy giao dịch này.'))
@@ -155,7 +167,7 @@ class LoyaltyCustomer(http.Controller):
                             mine=bool(member and transaction and transaction.member_id == member),
                             problem=problem[1] if problem else None)
 
-    def _home_page(self, program, member, page, tab):
+    def _home_page(self, program, member, page, tab, error=None):
         Move, Reward = request.env['isd.loyalty.move'].sudo(), request.env['isd.loyalty.reward'].sudo()
         domain = [('member_id', '=', member.id)]
         pages = max(1, -(-Move.search_count(domain) // PAGE_SIZE))
@@ -163,7 +175,7 @@ class LoyaltyCustomer(http.Controller):
         moves = Move.search(domain, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
         vietnam = program.with_context(tz='Asia/Ho_Chi_Minh')
         return self._render(
-            'customer_home', program, member=member, page=page, pages=pages,
+            'customer_home', program, member=member, page=page, pages=pages, error=error,
             tab=tab if tab in ('points', 'rewards', 'history') else 'points',
             moves=[{
                 'points': move.points,

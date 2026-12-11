@@ -44,6 +44,7 @@ class IsdLoyaltyCounter(models.AbstractModel):
             'id': program.id,
             'name': program.name,
             'amount_per_point': program.amount_per_point,
+            'uses_email': program._uses_email(),
             'branches': [{'id': b.id, 'name': b.name}
                          for b in self.env['isd.loyalty.branch'].search([('program_id', '=', program.id)])],
         } for program in self.env['isd.loyalty.program'].search([])]
@@ -79,9 +80,19 @@ class IsdLoyaltyCounter(models.AbstractModel):
         return {'transaction': self._transaction_data(transactions)}
 
     @api.model
-    def create_member(self, program_id, phone, name=None):
+    def create_member(self, program_id, phone, name=None, email=None):
         program = self._program(program_id)
-        return self._member_data(self.env['isd.loyalty.member'].sudo()._find_or_create(program, phone, name))
+        return self._member_data(self.env['isd.loyalty.member'].sudo()._find_or_create(program, phone, name, email))
+
+    @api.model
+    def set_email(self, program_id, member_id, email):
+        """The first email only: who can change it can log in as the member."""
+        member = self._of_program('isd.loyalty.member', member_id, self._program(program_id))
+        member._lock()
+        if member.email:
+            raise LoyaltyError(_('Thành viên đã có email. Chỉ quản lý đổi được, ở menu Thành viên.'), 'email_set', 409)
+        member.email = email
+        return self._member_data(member)
 
     @api.model
     def claim(self, program_id, member_id, transaction_id):
@@ -138,6 +149,7 @@ class IsdLoyaltyCounter(models.AbstractModel):
             'id': member.id,
             'name': member.name or '',
             'phone': member.phone,
+            'email': member.email or '',
             'balance': member.balance,
             'active': member.active,
             'moves': [{

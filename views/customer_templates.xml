@@ -46,12 +46,27 @@
                     <button>Nhận mã đăng nhập</button>
                 </form>
 
+                <form t-elif="step == 'email'" method="post" t-attf-action="/loyalty/{{ program.code }}/otp">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="claim" t-att-value="claim or ''"/>
+                    <input type="hidden" name="phone" t-att-value="phone"/>
+                    <p>Số <strong t-out="phone"/> chưa là thành viên. Nhập email để đăng ký, mã đăng nhập sẽ gửi tới email này.</p>
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" autocomplete="email" required="required" maxlength="254" autofocus="autofocus"/>
+                    <button>Nhận mã đăng ký</button>
+                    <a class="link wide" t-attf-href="/loyalty/{{ program.code }}{{ '/c/' + claim if claim else '' }}">Dùng số khác</a>
+                </form>
+
                 <t t-else="">
                     <form method="post" t-attf-action="/loyalty/{{ program.code }}/login">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <input type="hidden" name="claim" t-att-value="claim or ''"/>
                         <input type="hidden" name="phone" t-att-value="phone"/>
-                        <label for="otp">Nhập mã 6 số đã gửi đến <t t-out="phone"/></label>
+                        <label for="otp">
+                            <t t-if="channel == 'email'">Nhập mã 6 số đã gửi tới email của số <t t-out="phone"/></t>
+                            <t t-elif="channel == 'zalo'">Nhập mã 6 số đã gửi qua Zalo của số <t t-out="phone"/></t>
+                            <t t-else="">Nhập mã 6 số đã gửi đến <t t-out="phone"/></t>
+                        </label>
                         <input id="otp" name="otp" class="otp" inputmode="numeric" autocomplete="one-time-code"
                                pattern="[0-9]{6}" maxlength="6" required="required" autofocus="autofocus"/>
                         <button>Đăng nhập</button>
@@ -108,10 +123,13 @@
             <section t-if="tab == 'points'" class="card center">
                 <img class="qr" t-att-src="qr" alt="Mã thành viên"/>
                 <p>Đưa mã này cho nhân viên để tích điểm hoặc đổi quà.</p>
-                <form class="inline" method="post" t-attf-action="/loyalty/{{ program.code }}/profile">
+                <p t-if="error" class="error" role="alert" t-out="error"/>
+                <form class="profile" method="post" t-attf-action="/loyalty/{{ program.code }}/profile">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <input name="name" aria-label="Họ tên" placeholder="Họ tên của bạn" maxlength="100" required="required"
-                           autocomplete="name" t-att-value="member.name or ''"/>
+                    <label for="name">Họ tên</label>
+                    <input id="name" name="name" maxlength="100" autocomplete="name" t-att-value="member.name or ''"/>
+                    <label for="email">Email<t t-if="program._uses_email()"> (để nhận mã đăng nhập)</t></label>
+                    <input id="email" name="email" type="email" maxlength="254" autocomplete="email" t-att-value="member.email or ''"/>
                     <button>Lưu</button>
                 </form>
             </section>

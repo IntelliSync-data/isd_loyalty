@@ -27,15 +27,13 @@ button { width: 100%; height: 50px; border: 0; border-radius: 12px; background: 
 .tabs a { flex: 1; padding: 10px 4px; border-radius: 9px; color: #5d6378; text-align: center; text-decoration: none; }
 .tabs a.on { background: #fff; color: #1f2333; font-weight: 600; }
 .qr { width: 220px; max-width: 80%; image-rendering: pixelated; }
-.inline { display: flex; gap: 8px; }
-.inline input { margin: 0; }
-.inline button { width: 80px; flex: none; }
 .rewards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rewards > .card { grid-column: 1 / -1; }
 .reward { display: flex; flex-direction: column; padding: 10px; border-radius: 14px; background: #fff; box-shadow: 0 2px 12px rgba(31, 35, 51, .06); overflow-wrap: anywhere; }
 .reward img, .reward .noimage { width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 10px; object-fit: cover; }
 .reward .noimage { display: grid; place-items: center; background: #f4f5f9; font-size: 44px; }
 .cost { color: var(--brand); font-weight: 600; }
+.profile { margin-top: 18px; text-align: left; }
 small { display: block; color: #5d6378; }
 .move { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eceef4; }
 .move > span { font-weight: 700; white-space: nowrap; }

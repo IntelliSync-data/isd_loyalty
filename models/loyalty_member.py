@@ -4,6 +4,7 @@ from reportlab.graphics.barcode.qrencoder import QRCode, QRErrorCorrectLevel
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import email_normalize
 
 from .loyalty_program import LoyaltyError, normalize_phone
 
@@ -18,6 +19,7 @@ class IsdLoyaltyMember(models.Model):
 
     name = fields.Char('Họ tên')
     phone = fields.Char('Số điện thoại', required=True, index=True, copy=False)
+    email = fields.Char('Email', copy=False, help='Mã đăng nhập gửi tới email này, nên ai đổi được email là vào được tài khoản')
     program_id = fields.Many2one('isd.loyalty.program', 'Chương trình', required=True, ondelete='restrict', index=True,
                                  default=lambda self: self.env['isd.loyalty.program'].search([], limit=1))
     partner_id = fields.Many2one('res.partner', 'Liên hệ', ondelete='set null')
@@ -50,11 +52,14 @@ class IsdLoyaltyMember(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             vals['phone'] = self._clean_phone(vals.get('phone'))
+            vals['email'] = self._clean_email(vals.get('email'))
         return super().create(vals_list)
 
     def write(self, vals):
         if 'phone' in vals:
             vals = dict(vals, phone=self._clean_phone(vals['phone']))
+        if 'email' in vals:
+            vals = dict(vals, email=self._clean_email(vals['email']))
         if 'program_id' in vals and self.filtered(lambda m: m.program_id.id != vals['program_id']).move_ids:
             raise ValidationError(_('Thành viên đã có điểm thì không chuyển chương trình được.'))
         return super().write(vals)
@@ -67,17 +72,30 @@ class IsdLoyaltyMember(models.Model):
         return clean
 
     @api.model
+    def _clean_email(self, email):
+        if not (email or '').strip():
+            return False
+        clean = email_normalize(email)
+        if not clean:
+            raise LoyaltyError(_('Email không hợp lệ.'), 'invalid_email')
+        return clean
+
+    @api.model
     def _find(self, program, phone):
         return self.with_context(active_test=False).search(
             [('program_id', '=', program.id), ('phone', '=', self._clean_phone(phone))], limit=1)
 
     @api.model
-    def _find_or_create(self, program, phone, name=None):
+    def _find_or_create(self, program, phone, name=None, email=None):
+        """What is already known of a member is never replaced: the email opens the account."""
         member = self._find(program, phone)
         if not member:
-            member = self.create({'program_id': program.id, 'phone': phone, 'name': (name or '').strip() or False})
-        elif name and not member.name:
+            member = self.create({'program_id': program.id, 'phone': phone, 'name': (name or '').strip() or False,
+                                  'email': email})
+        if name and not member.name:
             member.name = name.strip()
+        if email and not member.email:
+            member.email = email
         return member
 
     def _check_usable(self):
@@ -110,6 +128,7 @@ class IsdLoyaltyMember(models.Model):
         return {
             'phone': self.phone,
             'name': self.name or None,
+            'email': self.email or None,
             'balance': self.balance,
             'total_earned': self.total_earned,
             'card_code': self.card_code,

@@ -19,7 +19,7 @@ const VALIDITIES = [
 const ENDPOINTS = [
     ["POST", "/transactions", "Tạo hoặc cập nhật một giao dịch. Gửi lại bao nhiêu lần cũng được, không tạo trùng"],
     ["GET", "/transactions/{external_ref}", "Xem giao dịch: đã tích điểm chưa, ai nhận. Thêm ?source= nếu lúc tạo có gửi source"],
-    ["POST", "/members", "Tạo thành viên, hoặc lấy thành viên đã có (phone, name)"],
+    ["POST", "/members", "Tạo thành viên, hoặc lấy thành viên đã có (phone, name, email)"],
     ["GET", "/members/{phone}", "Xem điểm của khách"],
     ["GET", "/members/{phone}/history", "Lịch sử điểm. Tham số: page, page_size (tối đa 100), type"],
     ["POST", "/claim", "Tích điểm của một giao dịch cho khách (phone, và claim_code hoặc external_ref)"],

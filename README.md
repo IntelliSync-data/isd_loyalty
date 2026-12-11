@@ -21,7 +21,20 @@ Server phải chạy HTTPS thì camera ở màn hình Quầy mới mở được
 
 ## OTP
 
-Mặc định là **Chạy thử**: không gửi tin nhắn, quản lý đọc mã ở Cấu hình / Mã OTP. Khi dùng thật, chọn **Gửi qua dịch vụ SMS / Zalo**: Odoo gọi `POST` tới URL đã điền với nội dung `{"phone", "code", "message"}`.
+Chọn ở **Cấu hình / Chương trình**, mục Đăng nhập bằng OTP. Nút **Gửi thử** gửi mã 123456 và hiện lỗi chi tiết nếu không gửi được.
+
+| Kênh | Cần gì |
+|---|---|
+| Chạy thử (mặc định) | Không gửi gì, quản lý đọc mã ở Cấu hình / Mã OTP |
+| Email | Outgoing Mail Server của Odoo |
+| Zalo OA | App ID, Secret key, Refresh token, ID mẫu tin OTP đã được Zalo duyệt |
+| Dịch vụ khác | Một URL nhận `POST {"phone", "code", "message"}` |
+
+Zalo hoặc dịch vụ khác gửi không được thì có thể tự chuyển sang email của khách.
+
+**Email không chứng minh được khách giữ số điện thoại.** Vì vậy mã chỉ gửi tới email đã gắn với thành viên. Nhân viên gắn email lần đầu ở màn hình Quầy, sau đó chỉ khách hoặc quản lý đổi được. Bật **Khách mới tự đăng ký bằng email** thì số chưa là thành viên tự đăng ký được.
+
+Refresh token của Zalo dùng một lần, Odoo tự đổi và lưu token mới. Không dùng chung một refresh token với hệ thống khác.
 
 Nếu Odoo đứng sau proxy thì phải bật `proxy_mode`, để giới hạn số lần xin mã theo đúng IP của khách.
 

@@ -144,7 +144,7 @@ class LoyaltyApi(http.Controller):
     def save_member(self, token, program, **kwargs):
         body = _body('phone')
         return request.env['isd.loyalty.member'].sudo()._find_or_create(
-            program, _text(body, 'phone'), _text(body, 'name'))._api_data()
+            program, _text(body, 'phone'), _text(body, 'name'), _text(body, 'email', 254))._api_data()
 
     @api_route('/members/<string:phone>', ['GET'])
     def get_member(self, token, program, phone, **kwargs):

@@ -175,6 +175,11 @@ class TestLedger(LoyaltyCommon, TransactionCase):
         self.assertEqual(counter.redeem(pid, self.member.id, self.reward.id, 'k')['member']['balance'], 100)
         self.assertEqual(counter.get_rewards(pid)[0]['quantity'], 1)
         self.assertEqual(counter.create_member(pid, '0977777777', 'Minh')['name'], 'Minh')
+        self._refused('invalid_email', counter.set_email, pid, self.member.id, 'x')
+        self.assertEqual(counter.set_email(pid, self.member.id, 'lan@example.com')['email'], 'lan@example.com')
+        self._refused('email_set', counter.set_email, pid, self.member.id, 'me@example.com')
+        counter.create_member(pid, '0901234567', 'Khác', 'me@example.com')
+        self.assertEqual((self.member.name, self.member.email), ('Lan', 'lan@example.com'))
 
     # ---------------------------------------------------------------- webhook
     def test_webhook(self):

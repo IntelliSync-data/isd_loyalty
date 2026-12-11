@@ -34,6 +34,7 @@ export class LoyaltyCounter extends Component {
             member: null,
             newPhone: "",
             newName: "",
+            newEmail: "",
             transaction: null,
             amount: "",
             bill: "",
@@ -117,7 +118,7 @@ export class LoyaltyCounter extends Component {
 
     reset() {
         Object.assign(this.state, {
-            text: "", error: "", member: null, newPhone: "", newName: "", transaction: null, amount: "", bill: "",
+            text: "", error: "", member: null, newPhone: "", newName: "", newEmail: "", transaction: null, amount: "", bill: "",
         });
         this.focus();
     }
@@ -149,11 +150,11 @@ export class LoyaltyCounter extends Component {
         this.state.text = "";
         if (found.member) {
             this.state.member = found.member;
-            this.state.newPhone = "";
+            this.state.newPhone = this.state.newEmail = "";
         } else if (found.new_phone) {
             this.state.member = null;
             this.state.newPhone = found.new_phone;
-            this.state.newName = "";
+            this.state.newName = this.state.newEmail = "";
         } else if (found.transaction) {
             this.state.transaction = found.transaction;
         }
@@ -161,10 +162,20 @@ export class LoyaltyCounter extends Component {
     }
 
     async createMember() {
-        const member = await this.call("create_member", [this.state.newPhone, this.state.newName]);
+        const { newPhone, newName, newEmail } = this.state;
+        const member = await this.call("create_member", [newPhone, newName, newEmail]);
         if (member) {
             this.state.member = member;
-            this.state.newPhone = "";
+            this.state.newPhone = this.state.newEmail = "";
+        }
+    }
+
+    async saveEmail() {
+        const member = await this.call("set_email", [this.state.member.id, this.state.newEmail]);
+        if (member) {
+            this.state.member = member;
+            this.state.newEmail = "";
+            this.notification.add("Đã gắn email.", { type: "success" });
         }
     }
 

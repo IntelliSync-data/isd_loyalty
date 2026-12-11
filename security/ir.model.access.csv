@@ -14,3 +14,4 @@ access_otp_manager,otp manager,model_isd_loyalty_otp,group_manager,1,0,0,0
 access_webhook_manager,webhook manager,model_isd_loyalty_webhook_event,group_manager,1,1,0,0
 access_token_manager,token manager,model_isd_loyalty_api_token,group_manager,1,1,1,0
 access_adjust_manager,adjust manager,model_isd_loyalty_adjust,group_manager,1,1,1,1
+access_otp_test_manager,otp test manager,model_isd_loyalty_otp_test,group_manager,1,1,1,1

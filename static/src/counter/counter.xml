@@ -31,8 +31,9 @@
 
                     <form t-if="state.newPhone" class="o_isd_ly_card o_isd_ly_new" t-on-submit.prevent="createMember">
                         <h4><t t-esc="state.newPhone"/> chưa là thành viên</h4>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex flex-wrap flex-md-nowrap gap-2">
                             <input class="form-control" placeholder="Họ tên (không bắt buộc)" aria-label="Họ tên" t-model="state.newName"/>
+                            <input t-if="program.uses_email" type="email" class="form-control" placeholder="Email để nhận mã đăng nhập" aria-label="Email" t-model="state.newEmail"/>
                             <button type="submit" class="btn btn-primary text-nowrap" t-att-disabled="state.busy">Thêm thành viên</button>
                         </div>
                     </form>
@@ -64,6 +65,14 @@
                                 <div class="text-muted">điểm</div>
                             </div>
                         </div>
+
+                        <form t-if="program.uses_email and !state.member.email" class="o_isd_ly_card o_isd_ly_email" t-on-submit.prevent="saveEmail">
+                            <h4>Gắn email để khách tự đăng nhập</h4>
+                            <div class="d-flex gap-2">
+                                <input type="email" required="required" class="form-control" placeholder="Email của khách" aria-label="Email" t-model="state.newEmail"/>
+                                <button type="submit" class="btn btn-secondary" t-att-disabled="state.busy">Lưu</button>
+                            </div>
+                        </form>
 
                         <form t-if="!state.transaction" class="o_isd_ly_card" t-on-submit.prevent="claimAmount">
                             <h4>Tích điểm theo số tiền</h4>

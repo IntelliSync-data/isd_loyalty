@@ -8,6 +8,7 @@
             <list>
                 <field name="phone"/>
                 <field name="name"/>
+                <field name="email" optional="show"/>
                 <field name="balance"/>
                 <field name="total_earned"/>
                 <field name="program_id" optional="show"/>
@@ -31,6 +32,7 @@
                         <group>
                             <field name="phone"/>
                             <field name="name"/>
+                            <field name="email"/>
                             <field name="partner_id"/>
                             <field name="program_id"/>
                         </group>
