@@ -8,3 +8,4 @@ from . import loyalty_otp
 from . import loyalty_webhook
 from . import loyalty_api_token
 from . import loyalty_counter
+from . import loyalty_photoapp

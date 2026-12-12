@@ -59,6 +59,10 @@
                                    invisible="otp_channel != 'email' and not (otp_channel in ('zalo', 'http') and otp_email_fallback)"/>
                             <button name="action_test_otp" type="object" string="Gửi thử" class="btn-secondary" colspan="2" invisible="not id or otp_channel == 'test'"/>
                         </group>
+                        <group string="Photo app: tích điểm khi quét QR trên ảnh in">
+                            <field name="photoapp_url" placeholder="https://api.example.com/api/v1"/>
+                            <field name="photoapp_token" password="True" required="photoapp_url"/>
+                        </group>
                         <group string="Webhook: báo cho hệ thống khác">
                             <field name="webhook_url" placeholder="https://"/>
                             <field name="webhook_secret" password="True" required="webhook_url"/>

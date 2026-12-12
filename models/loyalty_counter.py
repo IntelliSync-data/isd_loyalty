@@ -5,6 +5,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
 from .loyalty_member import CARD_PREFIX
+from .loyalty_photoapp import PHOTOAPP_SOURCE
 from .loyalty_program import LoyaltyError, normalize_phone
 from .loyalty_transaction import MANUAL_SOURCE
 
@@ -67,6 +68,10 @@ class IsdLoyaltyCounter(models.AbstractModel):
             return {'member': self._member_data(member)} if member else {'new_phone': phone}
 
         Transaction = self.env['isd.loyalty.transaction'].sudo()
+        photoapp_ref = program._photoapp_ref(text)
+        if photoapp_ref:
+            return {'transaction': self._transaction_data(Transaction._from_photoapp(program, photoapp_ref))}
+
         domain = [('program_id', '=', program.id)]
         if '://' in text:
             parts = [unquote(part) for part in urlsplit(text).path.split('/') if part]
@@ -98,7 +103,11 @@ class IsdLoyaltyCounter(models.AbstractModel):
     def claim(self, program_id, member_id, transaction_id):
         program = self._program(program_id)
         member = self._of_program('isd.loyalty.member', member_id, program)
-        move = self._of_program('isd.loyalty.transaction', transaction_id, program)._claim(member, user_id=self.env.uid)
+        transaction = self._of_program('isd.loyalty.transaction', transaction_id, program)
+        if transaction.source == PHOTOAPP_SOURCE and not transaction.member_id:
+            # The session may have been deleted on the portal since it was scanned
+            transaction = transaction._from_photoapp(program, transaction.external_ref)
+        move = transaction._claim(member, user_id=self.env.uid)
         return {'points': move.points, 'member': self._member_data(member)}
 
     @api.model

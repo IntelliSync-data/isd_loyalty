@@ -11,6 +11,16 @@ Tích điểm và đổi quà cho mọi loại cửa hàng, Odoo 18 Community. C
 
 Odoo là nơi duy nhất giữ điểm. Hệ thống khác chỉ đọc và gửi yêu cầu qua API.
 
+## Photo app (K-Click)
+
+Máy chụp không cần sửa gì: QR in trên ảnh là link tải ảnh `.../photo-download/<mã giao dịch>`.
+
+1. Khách đưa QR thành viên (hoặc đọc số điện thoại), nhân viên quét ở màn hình **Quầy**.
+2. Nhân viên quét QR trên ảnh in. Odoo hỏi portal số tiền của giao dịch đó, quy ra điểm.
+3. Bấm tích điểm. Mỗi giao dịch chỉ được tích một lần, trong hạn tích điểm của chương trình. Lượt miễn phí, chưa trả tiền hoặc đã bị xoá trên portal thì không có điểm.
+
+Cấu hình ở **Cấu hình / Chương trình**, mục Photo app: địa chỉ API của portal (ví dụ `https://api.kclickphoto.com/api/v1`) và token, bằng `LOYALTY_API_TOKEN` của portal. Nhóm máy bên portal thành chi nhánh ở đây.
+
 ## Cài đặt
 
 - Cài module, gán quyền **Tích điểm: Nhân viên quầy** hoặc **Quản lý** cho người dùng.
