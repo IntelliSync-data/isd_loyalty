@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import requests
@@ -8,6 +9,8 @@ from .common import LoyaltyCommon
 
 REF = '7537376218730684401'
 URL = 'https://kclick.example.com/photo-download/%s' % REF
+# A session of an hour ago, as the portal writes its dates: within the days to claim points
+SOLD_AT = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(microsecond=213296)
 
 
 class FakeResponse:
@@ -22,7 +25,7 @@ class FakeResponse:
 
 def portal(http_status=200, **data):
     body = {'id': REF, 'amount': 70000.0, 'status': 'active', 'deleted': False,
-            'date': '2026-12-12T04:42:20.213296Z', 'group_name': 'Huế', **data}
+            'date': SOLD_AT.isoformat().replace('+00:00', 'Z'), 'group_name': 'Huế', **data}
     return patch('odoo.addons.isd_loyalty.models.loyalty_photoapp.requests.get',
                  return_value=FakeResponse(http_status, body))
 
@@ -52,7 +55,7 @@ class TestPhotoApp(LoyaltyCommon, TransactionCase):
         self.assertEqual((found['ref'], found['amount'], found['points'], found['problem']), (REF, 70000, 70, ''))
         transaction = self.env['isd.loyalty.transaction'].browse(found['id'])
         self.assertEqual(transaction.branch_id.name, 'Huế')
-        self.assertEqual(str(transaction.date), '2026-12-12 04:42:20')
+        self.assertEqual(transaction.date, SOLD_AT.replace(tzinfo=None, microsecond=0))
 
         with portal():
             self.assertEqual(self._claim(found)['points'], 70)
