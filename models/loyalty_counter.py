@@ -6,6 +6,7 @@ from odoo.exceptions import AccessError
 
 from .loyalty_member import CARD_PREFIX
 from .loyalty_photoapp import PHOTOAPP_SOURCE
+from .loyalty_photobooth import PHOTOBOOTH_SOURCE
 from .loyalty_program import LoyaltyError, normalize_phone
 from .loyalty_transaction import MANUAL_SOURCE
 
@@ -68,6 +69,9 @@ class IsdLoyaltyCounter(models.AbstractModel):
             return {'member': self._member_data(member)} if member else {'new_phone': phone}
 
         Transaction = self.env['isd.loyalty.transaction'].sudo()
+        booth_ref = program._photobooth_ref(text)
+        if booth_ref:
+            return {'transaction': self._transaction_data(Transaction._from_photobooth(program, booth_ref))}
         photoapp_ref = program._photoapp_ref(text)
         if photoapp_ref:
             return {'transaction': self._transaction_data(Transaction._from_photoapp(program, photoapp_ref))}
@@ -107,6 +111,8 @@ class IsdLoyaltyCounter(models.AbstractModel):
         if transaction.source == PHOTOAPP_SOURCE and not transaction.member_id:
             # The session may have been deleted on the portal since it was scanned
             transaction = transaction._from_photoapp(program, transaction.external_ref)
+        elif transaction.source == PHOTOBOOTH_SOURCE and not transaction.member_id:
+            transaction = transaction._from_photobooth(program, transaction.external_ref)
         move = transaction._claim(member, user_id=self.env.uid)
         return {'points': move.points, 'member': self._member_data(member)}
 

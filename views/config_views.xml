@@ -59,6 +59,10 @@
                                    invisible="otp_channel != 'email' and not (otp_channel in ('zalo', 'http') and otp_email_fallback)"/>
                             <button name="action_test_otp" type="object" string="Gửi thử" class="btn-secondary" colspan="2" invisible="not id or otp_channel == 'test'"/>
                         </group>
+                        <group string="ISD PhotoBooth: tích điểm khi quét QR trên ảnh in" invisible="not photobooth_installed">
+                            <field name="photobooth_installed" invisible="1"/>
+                            <field name="photobooth_enabled"/>
+                        </group>
                         <group string="Photo app: tích điểm khi quét QR trên ảnh in">
                             <field name="photoapp_url" placeholder="https://api.example.com/api/v1"/>
                             <field name="photoapp_token" password="True" required="photoapp_url"/>
