@@ -1,7 +1,7 @@
 {
     'name': 'ISD Loyalty',
     'version': '18.0.1.0.0',
-    'category': 'ISD Tools',
+    'category': 'ISD Modules',
     'summary': 'Tích điểm, đổi quà cho mọi cửa hàng: màn hình quầy, trang của khách, API và webhook',
     'author': 'IntelliSyncData',
     'website': 'https://intellisyncdata.com',
