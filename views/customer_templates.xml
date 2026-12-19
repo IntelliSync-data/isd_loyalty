@@ -112,6 +112,10 @@
                 <div t-out="member.name or member.phone"/>
                 <div class="number" t-out="'{:,}'.format(member.balance).replace(',', '.')"/>
                 <div>điểm</div>
+                <div t-if="member.expiring_points" class="expiring">
+                    <t t-out="'{:,}'.format(member.expiring_points).replace(',', '.')"/> điểm sẽ hết hạn vào
+                    <t t-out="member.expiring_on.strftime('%d/%m/%Y')"/>
+                </div>
             </section>
             <nav class="tabs">
                 <t t-foreach="[('points', 'Thẻ của tôi'), ('rewards', 'Quà tặng'), ('history', 'Lịch sử')]" t-as="item">

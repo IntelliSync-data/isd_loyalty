@@ -19,6 +19,7 @@ class IsdLoyaltyAdjust(models.TransientModel):
             raise UserError(_('Nhập số điểm khác 0.'))
         member = self.member_id.sudo()
         member._lock()
+        member._expire_points()
         if member.balance + self.points < 0:
             raise UserError(_('Không trừ quá số điểm đang có (%s).', member.balance))
         self.env['isd.loyalty.move'].sudo()._record({

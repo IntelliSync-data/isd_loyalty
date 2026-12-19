@@ -1,4 +1,5 @@
 import secrets
+from datetime import date
 
 from reportlab.graphics.barcode.qrencoder import QRCode, QRErrorCorrectLevel
 
@@ -30,6 +31,8 @@ class IsdLoyaltyMember(models.Model):
     transaction_ids = fields.One2many('isd.loyalty.transaction', 'member_id', 'Giao dịch')
     balance = fields.Integer('Điểm hiện có', compute='_compute_points', store=True)
     total_earned = fields.Integer('Tổng điểm đã tích', compute='_compute_points', store=True)
+    expiring_points = fields.Integer('Điểm sắp hết hạn', compute='_compute_expiring')
+    expiring_on = fields.Date('Hết hạn vào cuối ngày', compute='_compute_expiring')
 
     _sql_constraints = [
         ('phone_uniq', 'unique(program_id, phone)', 'Số điện thoại này đã là thành viên.'),
@@ -47,6 +50,69 @@ class IsdLoyaltyMember(models.Model):
             moves = member.move_ids
             member.balance = sum(moves.mapped('points'))
             member.total_earned = sum(moves.filtered(lambda m: m.type == 'earn' and not m.is_reversed).mapped('points'))
+
+    @api.depends('move_ids.points', 'move_ids.expires_on')
+    def _compute_expiring(self):
+        today = self.env['isd.loyalty.program']._today()
+        for member in self:
+            # Lots are soonest first: the first dated one still alive is the next to go
+            lots = [lot for lot in member._point_lots() if lot[0] and lot[0] >= today]
+            member.expiring_on = lots[0][0] if lots else False
+            member.expiring_points = sum(left for day, left in lots if day == lots[0][0]) if lots else 0
+
+    def _point_lots(self):
+        """What is still left of each gain, as [last day or None, points], soonest to expire first.
+
+        Replays the ledger: a spend takes the points that expire soonest, and undoing a gain takes back
+        that gain first. Points spent beyond what is left are a debt that the next gains pay."""
+        self.ensure_one()
+        lots, debt = {}, 0
+        moves = self.env['isd.loyalty.move'].sudo().search([('member_id', '=', self.id)], order='id')
+        for move in moves:
+            if move.points > 0:
+                paid = min(debt, move.points)
+                debt -= paid
+                if move.points > paid:
+                    lots[move.id] = [move.expires_on or None, move.points - paid]
+                continue
+            need = -move.points
+            order = sorted(lots.values(), key=lambda lot: lot[0] or date.max)
+            undone = lots.get(move.reversed_move_id.id) if move.type == 'reverse' else None
+            if undone:
+                order.remove(undone)
+                order.insert(0, undone)
+            for lot in order:
+                taken = min(need, lot[1])
+                lot[1] -= taken
+                need -= taken
+                if not need:
+                    break
+            debt += need
+            lots = {key: lot for key, lot in lots.items() if lot[1]}
+        return sorted(lots.values(), key=lambda lot: lot[0] or date.max)
+
+    def _due_points(self, today):
+        return sum(left for day, left in self._point_lots() if day and day < today)
+
+    def _expire_points(self):
+        """Write off the points whose last day has passed. Cheap when there is nothing to do."""
+        today = self.env['isd.loyalty.program']._today()
+        for member in self:
+            if not member._due_points(today):
+                continue
+            member._lock()
+            due = member._due_points(today)
+            if due > 0:
+                self.env['isd.loyalty.move'].sudo()._record({
+                    'member_id': member.id, 'type': 'expire', 'points': -due, 'note': _('Điểm hết hạn'),
+                })
+
+    @api.model
+    def _cron_expire_points(self):
+        today = self.env['isd.loyalty.program']._today()
+        Move = self.env['isd.loyalty.move'].sudo()
+        members = Move.search([('expires_on', '<', today), ('points', '>', 0)]).member_id
+        members.filtered(lambda m: m.balance > 0)._expire_points()
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -133,6 +199,8 @@ class IsdLoyaltyMember(models.Model):
             'total_earned': self.total_earned,
             'card_code': self.card_code,
             'active': self.active,
+            'expiring': {'points': self.expiring_points, 'date': self.expiring_on.isoformat()}
+            if self.expiring_points else None,
         }
 
     def action_adjust(self):

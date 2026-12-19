@@ -4,6 +4,9 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
+SHOP_TZ = 'Asia/Ho_Chi_Minh'
+
+
 class LoyaltyError(UserError):
     """A refusal with a stable code, so that the API can answer it to programs."""
 
@@ -40,8 +43,13 @@ class IsdLoyaltyProgram(models.Model):
 
     amount_per_point = fields.Integer('Số tiền cho 1 điểm', default=1000, required=True,
                                       help='1000: cứ 1.000đ được 1 điểm, phần lẻ bỏ đi')
-    claim_days = fields.Integer('Hạn tích điểm (ngày)', default=3,
-                                help='Tính từ lúc giao dịch. 0 là không giới hạn')
+    claim_days = fields.Integer('Hạn quét giao dịch (ngày)', default=3,
+                                help='Khách phải quét mã của giao dịch trong bấy nhiêu ngày kể từ lúc mua thì mới được '
+                                     'tích điểm. 0 là không giới hạn. Không liên quan tới hạn dùng điểm')
+    points_days = fields.Integer('Hạn dùng điểm (ngày)', default=0,
+                                 help='Điểm tích được dùng tới hết ngày thứ bấy nhiêu kể từ lúc tích, quá hạn thì mất. '
+                                      'Đổi quà sẽ trừ điểm sắp hết hạn trước. 0 là điểm không bao giờ hết hạn. '
+                                      'Đổi số này chỉ áp dụng cho điểm tích từ lúc đổi về sau')
 
     otp_channel = fields.Selection([
         ('test', 'Chạy thử: chỉ quản lý thấy mã OTP'),
@@ -76,7 +84,8 @@ class IsdLoyaltyProgram(models.Model):
     _sql_constraints = [
         ('code_uniq', 'unique(code)', 'Mã chương trình đã được dùng.'),
         ('amount_positive', 'check(amount_per_point > 0)', 'Số tiền cho 1 điểm phải lớn hơn 0.'),
-        ('claim_days_positive', 'check(claim_days >= 0)', 'Hạn tích điểm không được âm.'),
+        ('claim_days_positive', 'check(claim_days >= 0)', 'Hạn quét giao dịch không được âm.'),
+        ('points_days_positive', 'check(points_days >= 0)', 'Hạn dùng điểm không được âm.'),
     ]
 
     @api.depends('code')
@@ -121,3 +130,8 @@ class IsdLoyaltyProgram(models.Model):
     def _points_for(self, amount):
         self.ensure_one()
         return int(max(amount or 0, 0) // self.amount_per_point)
+
+    @api.model
+    def _today(self):
+        """Points last until the end of a day as the shops count it."""
+        return fields.Date.context_today(self.with_context(tz=SHOP_TZ))

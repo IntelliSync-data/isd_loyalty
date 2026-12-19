@@ -10,6 +10,7 @@
                 <field name="code"/>
                 <field name="amount_per_point"/>
                 <field name="claim_days"/>
+                <field name="points_days"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>
@@ -31,6 +32,7 @@
                         <group string="Quy tắc">
                             <field name="amount_per_point"/>
                             <field name="claim_days"/>
+                            <field name="points_days"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group string="Trang của khách">

@@ -38,6 +38,11 @@
                         </group>
                         <group>
                             <field name="balance"/>
+                            <label for="expiring_points" invisible="not expiring_points"/>
+                            <div invisible="not expiring_points">
+                                <field name="expiring_points" class="oe_inline"/> điểm, hết hạn cuối ngày
+                                <field name="expiring_on" class="oe_inline"/>
+                            </div>
                             <field name="total_earned"/>
                             <field name="card_code"/>
                         </group>
@@ -52,6 +57,7 @@
                                     <field name="transaction_id"/>
                                     <field name="reward_id"/>
                                     <field name="note"/>
+                                    <field name="expires_on" optional="show"/>
                                     <field name="user_id"/>
                                     <field name="is_reversed" column_invisible="1"/>
                                 </list>
@@ -212,6 +218,7 @@
                 <field name="user_id" optional="show"/>
                 <field name="token_id" optional="hide" groups="isd_loyalty.group_manager"/>
                 <field name="note" optional="show"/>
+                <field name="expires_on" optional="hide"/>
                 <field name="is_reversed" column_invisible="1"/>
                 <button name="action_reverse" type="object" string="Hoàn tác" icon="fa-undo" groups="isd_loyalty.group_manager"
                         invisible="is_reversed or type == 'reverse'"
@@ -232,6 +239,7 @@
                 <filter name="earn" string="Tích điểm" domain="[('type', '=', 'earn')]"/>
                 <filter name="redeem" string="Đổi quà" domain="[('type', '=', 'redeem')]"/>
                 <filter name="adjust" string="Chỉnh tay" domain="[('type', '=', 'adjust')]"/>
+                <filter name="expire" string="Hết hạn" domain="[('type', '=', 'expire')]"/>
                 <separator/>
                 <filter name="create_date" string="Ngày" date="create_date"/>
                 <group>

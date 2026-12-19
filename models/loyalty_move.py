@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from .loyalty_program import LoyaltyError
 
-TYPES = [('earn', 'Tích điểm'), ('redeem', 'Đổi quà'), ('adjust', 'Chỉnh tay'), ('reverse', 'Hoàn tác')]
+TYPES = [('earn', 'Tích điểm'), ('redeem', 'Đổi quà'), ('adjust', 'Chỉnh tay'), ('reverse', 'Hoàn tác'),
+         ('expire', 'Hết hạn')]
 
 
 class IsdLoyaltyMove(models.Model):
@@ -28,6 +31,8 @@ class IsdLoyaltyMove(models.Model):
     reversed_move_id = fields.Many2one('isd.loyalty.move', 'Hoàn tác cho', readonly=True, ondelete='restrict')
     reverse_ids = fields.One2many('isd.loyalty.move', 'reversed_move_id')
     is_reversed = fields.Boolean('Đã hoàn tác', compute='_compute_is_reversed', store=True)
+    expires_on = fields.Date('Hạn dùng', readonly=True, index='btree_not_null',
+                             help='Điểm cộng ở dòng này dùng được tới hết ngày này')
 
     _sql_constraints = [
         ('points_not_zero', 'check(points != 0)', 'Số điểm phải khác 0.'),
@@ -52,6 +57,15 @@ class IsdLoyaltyMove(models.Model):
         labels = dict(TYPES)
         for move in self:
             move.display_name = '%s %+d' % (labels.get(move.type, ''), move.points)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        today = self.env['isd.loyalty.program']._today()
+        for vals in vals_list:
+            if vals.get('points', 0) > 0 and 'expires_on' not in vals:
+                days = self.env['isd.loyalty.member'].browse(vals['member_id']).program_id.points_days
+                vals['expires_on'] = today + timedelta(days=days) if days else False
+        return super().create(vals_list)
 
     def write(self, vals):
         raise UserError(_('Sổ điểm không sửa được. Hãy dùng Hoàn tác hoặc Chỉnh điểm.'))
@@ -80,6 +94,7 @@ class IsdLoyaltyMove(models.Model):
                     raise LoyaltyError(_('idempotency_key đã dùng cho yêu cầu khác.'), 'idempotency_mismatch', 409)
                 return done
         member._check_usable()
+        member._expire_points()
         if member.balance < reward.points:
             raise LoyaltyError(_('Không đủ điểm: cần %(need)s, đang có %(have)s.', need=reward.points,
                                  have=member.balance), 'not_enough_points', 409)
@@ -138,4 +153,5 @@ class IsdLoyaltyMove(models.Model):
             'branch': self.branch_id.code or None,
             'note': self.note or None,
             'reversed': self.is_reversed,
+            'expires_on': self.expires_on.isoformat() if self.expires_on else None,
         }

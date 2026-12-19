@@ -133,9 +133,11 @@ class LoyaltyCustomer(http.Controller):
 
     def _logged_in(self, program):
         member_id = (request.session.get(SESSION_KEY) or {}).get(str(program.id))
-        return request.env['isd.loyalty.member'].sudo().search(
+        member = request.env['isd.loyalty.member'].sudo().search(
             [('id', '=', member_id), ('program_id', '=', program.id)]) if member_id \
             else request.env['isd.loyalty.member'].sudo()
+        member._expire_points()
+        return member
 
     def _transaction(self, program, claim_code):
         return request.env['isd.loyalty.transaction'].sudo().search(
@@ -180,7 +182,7 @@ class LoyaltyCustomer(http.Controller):
             moves=[{
                 'points': move.points,
                 'title': {'earn': _('Tích điểm'), 'redeem': _('Đổi quà'), 'adjust': _('Điều chỉnh'),
-                          'reverse': _('Hoàn tác')}[move.type],
+                          'reverse': _('Hoàn tác'), 'expire': _('Điểm hết hạn')}[move.type],
                 'detail': move.reward_id.name or move.note or move.transaction_id.external_ref or '',
                 'date': fields.Datetime.context_timestamp(vietnam, move.create_date).strftime('%d/%m/%Y %H:%M'),
             } for move in moves],

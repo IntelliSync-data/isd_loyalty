@@ -63,6 +63,9 @@
                             <div class="text-end">
                                 <div class="o_isd_ly_points" t-esc="format(state.member.balance)"/>
                                 <div class="text-muted">điểm</div>
+                                <div t-if="state.member.expiring_points" class="small text-warning-emphasis">
+                                    <t t-esc="format(state.member.expiring_points)"/> điểm hết hạn cuối ngày <t t-esc="state.member.expiring_on"/>
+                                </div>
                             </div>
                         </div>
 
@@ -109,7 +112,7 @@
                             <div t-foreach="state.member.moves" t-as="move" t-key="move.id" class="o_isd_ly_move"
                                  t-att-class="{ 'text-decoration-line-through text-muted': move.reversed }">
                                 <div>
-                                    <div><t t-esc="{ earn: 'Tích điểm', redeem: 'Đổi quà', adjust: 'Chỉnh tay', reverse: 'Hoàn tác' }[move.type]"/> <t t-esc="move.label"/></div>
+                                    <div><t t-esc="{ earn: 'Tích điểm', redeem: 'Đổi quà', adjust: 'Chỉnh tay', reverse: 'Hoàn tác', expire: 'Hết hạn' }[move.type]"/> <t t-esc="move.label"/></div>
                                     <small class="text-muted"><t t-esc="move.date"/><t t-if="move.user">, <t t-esc="move.user"/></t></small>
                                 </div>
                                 <strong t-att-class="move.points > 0 ? 'text-success' : 'text-danger'" t-esc="signed(move.points)"/>

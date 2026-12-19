@@ -14,4 +14,14 @@
         <field name="interval_number">5</field>
         <field name="interval_type">minutes</field>
     </record>
+
+    <record id="cron_expire_points" model="ir.cron">
+        <field name="name">Loyalty: trừ điểm hết hạn</field>
+        <field name="model_id" ref="model_isd_loyalty_member"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expire_points()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 17:05:00')"/>
+    </record>
 </odoo>

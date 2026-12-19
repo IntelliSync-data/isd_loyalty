@@ -74,7 +74,7 @@ class IsdLoyaltyTransaction(models.Model):
             return 'not_paid', _('Giao dịch này chưa thanh toán xong.')
         deadline = self._claim_deadline()
         if deadline and fields.Datetime.now() > deadline:
-            return 'claim_expired', _('Đã quá hạn tích điểm (%s ngày).', self.program_id.claim_days)
+            return 'claim_expired', _('Giao dịch đã quá %s ngày, không tích điểm được nữa.', self.program_id.claim_days)
         if not self.program_id._points_for(self.amount):
             return 'no_points', _('Số tiền chưa đủ để được 1 điểm.')
         return None

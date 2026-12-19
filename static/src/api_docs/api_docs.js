@@ -20,8 +20,8 @@ const ENDPOINTS = [
     ["POST", "/transactions", "Tạo hoặc cập nhật một giao dịch. Gửi lại bao nhiêu lần cũng được, không tạo trùng"],
     ["GET", "/transactions/{external_ref}", "Xem giao dịch: đã tích điểm chưa, ai nhận. Thêm ?source= nếu lúc tạo có gửi source"],
     ["POST", "/members", "Tạo thành viên, hoặc lấy thành viên đã có (phone, name, email)"],
-    ["GET", "/members/{phone}", "Xem điểm của khách"],
-    ["GET", "/members/{phone}/history", "Lịch sử điểm. Tham số: page, page_size (tối đa 100), type"],
+    ["GET", "/members/{phone}", "Xem điểm của khách. expiring là số điểm hết hạn sớm nhất và ngày cuối còn dùng được (null nếu không có)"],
+    ["GET", "/members/{phone}/history", "Lịch sử điểm. Tham số: page, page_size (tối đa 100), type (earn, redeem, adjust, reverse, expire)"],
     ["POST", "/claim", "Tích điểm của một giao dịch cho khách (phone, và claim_code hoặc external_ref)"],
     ["GET", "/rewards", "Danh sách quà còn đổi được. Tham số: branch"],
     ["POST", "/redemptions", "Đổi quà (phone, reward_id, idempotency_key, branch)"],
@@ -33,7 +33,7 @@ const FIELDS = [
     ["amount", "số", "Bắt buộc. Số tiền khách thực trả"],
     ["status", "pending, paid, cancelled", "Bắt buộc. Chỉ paid mới tích được điểm. cancelled sẽ trừ lại điểm đã tích"],
     ["source", "chuỗi", "Tên nguồn, mặc định api. Dùng khi nhiều hệ thống có thể trùng mã"],
-    ["date", "ISO 8601 có múi giờ", "Lúc giao dịch, để tính hạn tích điểm. Mặc định là bây giờ"],
+    ["date", "ISO 8601 có múi giờ", "Lúc giao dịch, để tính hạn quét giao dịch. Mặc định là bây giờ"],
     ["branch", "chuỗi", "Mã chi nhánh"],
     ["branch_name", "chuỗi", "Tên chi nhánh. Có gửi thì mã chưa có sẽ được tạo, không gửi thì phải tạo trước ở Cấu hình / Chi nhánh"],
     ["phone, name", "chuỗi", "Có số điện thoại thì tích điểm luôn khi đã paid"],
@@ -109,7 +109,7 @@ const WEBHOOK_BODY = `{
   "event": "points.changed",
   "event_id": 91,
   "program": "default",
-  "member": { "phone": "0901234567", "name": "Lan", "balance": 350, "total_earned": 500, … },
+  "member": { "phone": "0901234567", "name": "Lan", "balance": 350, "total_earned": 500, "expiring": { "points": 150, "date": "2026-12-21" }, … },
   "move": { "id": 120, "type": "earn", "points": 150, "external_ref": "12345", … }
 }`;
 

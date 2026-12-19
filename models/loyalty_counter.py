@@ -160,12 +160,15 @@ class IsdLoyaltyCounter(models.AbstractModel):
     def _member_data(self, member):
         def local(value):
             return fields.Datetime.context_timestamp(self, value).strftime('%d/%m/%Y %H:%M')
+        member._expire_points()
         return {
             'id': member.id,
             'name': member.name or '',
             'phone': member.phone,
             'email': member.email or '',
             'balance': member.balance,
+            'expiring_points': member.expiring_points,
+            'expiring_on': member.expiring_on.strftime('%d/%m/%Y') if member.expiring_on else '',
             'active': member.active,
             'moves': [{
                 'id': move.id,

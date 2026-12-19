@@ -144,8 +144,10 @@ class LoyaltyApi(http.Controller):
     @api_route('/members', ['POST'])
     def save_member(self, token, program, **kwargs):
         body = _body('phone')
-        return request.env['isd.loyalty.member'].sudo()._find_or_create(
-            program, _text(body, 'phone'), _text(body, 'name'), _text(body, 'email', 254))._api_data()
+        member = request.env['isd.loyalty.member'].sudo()._find_or_create(
+            program, _text(body, 'phone'), _text(body, 'name'), _text(body, 'email', 254))
+        member._expire_points()
+        return member._api_data()
 
     @api_route('/members/<string:phone>', ['GET'])
     def get_member(self, token, program, phone, **kwargs):
@@ -157,8 +159,8 @@ class LoyaltyApi(http.Controller):
         size = _int_arg(kwargs, 'page_size', 20, 1, MAX_PAGE)
         domain = [('member_id', '=', self._member(program, phone).id)]
         if kwargs.get('type'):
-            if kwargs['type'] not in ('earn', 'redeem', 'adjust', 'reverse'):
-                raise _invalid('type must be one of: earn, redeem, adjust, reverse')
+            if kwargs['type'] not in ('earn', 'redeem', 'adjust', 'reverse', 'expire'):
+                raise _invalid('type must be one of: earn, redeem, adjust, reverse, expire')
             domain.append(('type', '=', kwargs['type']))
         Move = request.env['isd.loyalty.move'].sudo()
         return {
@@ -185,6 +187,7 @@ class LoyaltyApi(http.Controller):
         member = request.env['isd.loyalty.member'].sudo()._find_or_create(
             program, _text(body, 'phone'), _text(body, 'name'))
         move = transaction._claim(member, token_id=token.id)
+        member._expire_points()
         return {'move': move._api_data(), 'member': member._api_data()}
 
     # ------------------------------------------------------------------ gifts
@@ -223,6 +226,7 @@ class LoyaltyApi(http.Controller):
         member = request.env['isd.loyalty.member'].sudo()._find(program, phone)
         if not member:
             raise LoyaltyError('Member not found', 'member_not_found', 404)
+        member._expire_points()
         return member
 
     def _transaction(self, program, external_ref, source):

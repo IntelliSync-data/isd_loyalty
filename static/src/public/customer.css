@@ -23,6 +23,7 @@ button { width: 100%; height: 50px; border: 0; border-radius: 12px; background: 
 .bad { color: #b3261e; }
 .balance { padding: 22px; border-radius: 18px; background: var(--brand); color: #fff; text-align: center; }
 .balance .number { font-size: 46px; font-weight: 700; line-height: 1.2; }
+.balance .expiring { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 99px; background: rgba(0, 0, 0, .18); font-size: 14px; }
 .tabs { display: flex; gap: 4px; margin: 14px 0; padding: 4px; border-radius: 12px; background: #e6e8f1; }
 .tabs a { flex: 1; padding: 10px 4px; border-radius: 9px; color: #5d6378; text-align: center; text-decoration: none; }
 .tabs a.on { background: #fff; color: #1f2333; font-weight: 600; }
