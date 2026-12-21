@@ -30,7 +30,10 @@ class IsdLoyaltyApiToken(models.Model):
     revoked = fields.Boolean('Đã thu hồi', readonly=True, copy=False)
     last_used_at = fields.Datetime('Dùng gần nhất', readonly=True, copy=False)
 
-    _sql_constraints = [('token_hash_uniq', 'unique(token_hash)', 'Token đã tồn tại.')]
+    _token_hash_uniq = models.Constraint(
+        'unique(token_hash)',
+        'Token đã tồn tại.',
+    )
 
     def _is_valid(self):
         self.ensure_one()

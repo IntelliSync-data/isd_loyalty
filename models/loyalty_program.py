@@ -81,12 +81,22 @@ class IsdLoyaltyProgram(models.Model):
                               help='Odoo gọi địa chỉ này mỗi khi điểm của khách thay đổi')
     webhook_secret = fields.Char('Khoá ký webhook', groups='isd_loyalty.group_manager', copy=False)
 
-    _sql_constraints = [
-        ('code_uniq', 'unique(code)', 'Mã chương trình đã được dùng.'),
-        ('amount_positive', 'check(amount_per_point > 0)', 'Số tiền cho 1 điểm phải lớn hơn 0.'),
-        ('claim_days_positive', 'check(claim_days >= 0)', 'Hạn quét giao dịch không được âm.'),
-        ('points_days_positive', 'check(points_days >= 0)', 'Hạn dùng điểm không được âm.'),
-    ]
+    _code_uniq = models.Constraint(
+        'unique(code)',
+        'Mã chương trình đã được dùng.',
+    )
+    _amount_positive = models.Constraint(
+        'check(amount_per_point > 0)',
+        'Số tiền cho 1 điểm phải lớn hơn 0.',
+    )
+    _claim_days_positive = models.Constraint(
+        'check(claim_days >= 0)',
+        'Hạn quét giao dịch không được âm.',
+    )
+    _points_days_positive = models.Constraint(
+        'check(points_days >= 0)',
+        'Hạn dùng điểm không được âm.',
+    )
 
     @api.depends('code')
     def _compute_customer_url(self):

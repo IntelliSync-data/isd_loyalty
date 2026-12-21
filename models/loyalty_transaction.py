@@ -40,11 +40,18 @@ class IsdLoyaltyTransaction(models.Model):
     claimed_at = fields.Datetime('Nhận điểm lúc', readonly=True, copy=False)
     points = fields.Integer('Điểm', compute='_compute_points')
 
-    _sql_constraints = [
-        ('ref_uniq', 'unique(program_id, source, external_ref)', 'Giao dịch này đã có.'),
-        ('claim_uniq', 'unique(claim_code)', 'Mã nhận điểm bị trùng.'),
-        ('amount_positive', 'check(amount >= 0)', 'Số tiền không được âm.'),
-    ]
+    _ref_uniq = models.Constraint(
+        'unique(program_id, source, external_ref)',
+        'Giao dịch này đã có.',
+    )
+    _claim_uniq = models.Constraint(
+        'unique(claim_code)',
+        'Mã nhận điểm bị trùng.',
+    )
+    _amount_positive = models.Constraint(
+        'check(amount >= 0)',
+        'Số tiền không được âm.',
+    )
 
     @api.depends('amount', 'program_id.amount_per_point', 'move_ids.points')
     def _compute_points(self):

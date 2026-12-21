@@ -34,11 +34,18 @@ class IsdLoyaltyMove(models.Model):
     expires_on = fields.Date('Hạn dùng', readonly=True, index='btree_not_null',
                              help='Điểm cộng ở dòng này dùng được tới hết ngày này')
 
-    _sql_constraints = [
-        ('points_not_zero', 'check(points != 0)', 'Số điểm phải khác 0.'),
-        ('reversed_once', 'unique(reversed_move_id)', 'Dòng này đã được hoàn tác.'),
-        ('idempotency_uniq', 'unique(program_id, idempotency_key)', 'Yêu cầu này đã được xử lý.'),
-    ]
+    _points_not_zero = models.Constraint(
+        'check(points != 0)',
+        'Số điểm phải khác 0.',
+    )
+    _reversed_once = models.Constraint(
+        'unique(reversed_move_id)',
+        'Dòng này đã được hoàn tác.',
+    )
+    _idempotency_uniq = models.Constraint(
+        'unique(program_id, idempotency_key)',
+        'Yêu cầu này đã được xử lý.',
+    )
 
     def init(self):
         # The last guard against points given twice for the same sale

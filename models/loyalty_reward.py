@@ -21,10 +21,14 @@ class IsdLoyaltyReward(models.Model):
     quantity = fields.Integer('Còn lại')
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [
-        ('points_positive', 'check(points > 0)', 'Điểm cần đổi phải lớn hơn 0.'),
-        ('quantity_positive', 'check(quantity >= 0)', 'Số lượng quà không được âm.'),
-    ]
+    _points_positive = models.Constraint(
+        'check(points > 0)',
+        'Điểm cần đổi phải lớn hơn 0.',
+    )
+    _quantity_positive = models.Constraint(
+        'check(quantity >= 0)',
+        'Số lượng quà không được âm.',
+    )
 
     def _available_domain(self, program, branch=None):
         domain = [('program_id', '=', program.id), '|', ('limited', '=', False), ('quantity', '>', 0)]

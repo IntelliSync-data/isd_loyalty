@@ -34,10 +34,14 @@ class IsdLoyaltyMember(models.Model):
     expiring_points = fields.Integer('Điểm sắp hết hạn', compute='_compute_expiring')
     expiring_on = fields.Date('Hết hạn vào cuối ngày', compute='_compute_expiring')
 
-    _sql_constraints = [
-        ('phone_uniq', 'unique(program_id, phone)', 'Số điện thoại này đã là thành viên.'),
-        ('card_uniq', 'unique(card_code)', 'Mã thẻ bị trùng.'),
-    ]
+    _phone_uniq = models.Constraint(
+        'unique(program_id, phone)',
+        'Số điện thoại này đã là thành viên.',
+    )
+    _card_uniq = models.Constraint(
+        'unique(card_code)',
+        'Mã thẻ bị trùng.',
+    )
 
     @api.depends('name', 'phone')
     def _compute_display_name(self):

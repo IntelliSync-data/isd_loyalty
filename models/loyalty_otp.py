@@ -125,8 +125,10 @@ class IsdLoyaltyOtp(models.Model):
             or (company_email and formataddr((program.name, company_email)))
         if not sender:
             raise OtpNotSent(_('Chưa có địa chỉ gửi. Điền ở ô "Gửi từ địa chỉ".'))
+        # build_email up to Odoo 18, _build_email__ from Odoo 19, same arguments
+        build_email = getattr(Server, 'build_email', None) or Server._build_email__
         try:
-            Server.send_email(Server.build_email(
+            Server.send_email(build_email(
                 email_from=sender, email_to=[email],
                 subject=_('%(code)s là mã đăng nhập %(program)s', code=code, program=program.name),
                 body=_('Mã đăng nhập %(program)s của bạn là %(code)s, có hiệu lực trong 5 phút.\n\n'

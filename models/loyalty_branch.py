@@ -12,4 +12,7 @@ class IsdLoyaltyBranch(models.Model):
                                  default=lambda self: self.env['isd.loyalty.program'].search([], limit=1))
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [('code_uniq', 'unique(program_id, code)', 'Mã chi nhánh đã được dùng.')]
+    _code_uniq = models.Constraint(
+        'unique(program_id, code)',
+        'Mã chi nhánh đã được dùng.',
+    )

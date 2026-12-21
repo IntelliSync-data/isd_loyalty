@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest.mock import Mock, patch
 
 from odoo import fields
+from odoo.addons.base.models import ir_mail_server
 from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
@@ -10,7 +11,9 @@ from ..models.loyalty_otp import ZALO_OAUTH, OtpNotSent
 from .common import LoyaltyCommon
 
 POST = 'odoo.addons.isd_loyalty.models.loyalty_otp.requests.post'
-MAIL = 'odoo.addons.base.models.ir_mail_server.IrMailServer.send_email'
+# The class is IrMailServer up to Odoo 18, IrMail_Server from Odoo 19
+MAIL = 'odoo.addons.base.models.ir_mail_server.%s.send_email' % next(
+    name for name in ('IrMail_Server', 'IrMailServer') if hasattr(ir_mail_server, name))
 
 
 def _mailed_code(send):
